@@ -512,6 +512,11 @@ describe('Rotas HTTP de Autenticação Administrativa (/api/admin/auth/*)', () =
       expect(await dbErrorRes.json()).toEqual({ loggedOut: true });
       expect(dbErrorRes.headers.getSetCookie()).toHaveLength(2);
       expect(hoistedMocks.loggerError).toHaveBeenCalledTimes(1);
+      expect(hoistedMocks.loggerError).toHaveBeenCalledWith(
+        expect.any(String),
+        undefined,
+        { errorName: 'Error' }
+      );
       const loggedMeta = JSON.stringify(hoistedMocks.loggerError.mock.calls[0]);
       expect(loggedMeta).not.toContain('secret=token123');
       expect(loggedMeta).not.toContain('stale.token');
@@ -540,6 +545,10 @@ describe('Rotas HTTP de Autenticação Administrativa (/api/admin/auth/*)', () =
         new NextRequest('http://localhost:3000/api/admin/auth/logout', {
           method: 'POST',
           headers: { 'sec-fetch-site': 'cross-site' },
+        }),
+        new NextRequest('http://localhost:3000/api/admin/auth/logout', {
+          method: 'POST',
+          headers: { 'sec-fetch-site': 'same-site' },
         }),
         new NextRequest('http://localhost:3000/api/admin/auth/logout', {
           method: 'POST',

@@ -100,7 +100,10 @@ export function proxy(request: NextRequest): NextResponse {
 
   if (isAdminPageRoute(pathname)) {
     if (isAdminLoginPage(pathname)) {
-      return NextResponse.next();
+      const loginResponse = NextResponse.next();
+      loginResponse.headers.set('Cache-Control', NO_STORE_HEADERS['Cache-Control']);
+      loginResponse.headers.set('Pragma', NO_STORE_HEADERS.Pragma);
+      return loginResponse;
     }
 
     const cookieToken = extractCookieSessionToken(request);

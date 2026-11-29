@@ -111,7 +111,7 @@ function resolveExpectedRequestOrigins(request: NextRequest): Set<string> {
 
 function isCrossSiteLogoutRequest(request: NextRequest): boolean {
   const secFetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase();
-  if (secFetchSite === 'cross-site') {
+  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
     return true;
   }
 
@@ -153,9 +153,11 @@ export async function POST(
     await authService.revokeSessionByToken(request);
   } catch (error: unknown) {
     const safeErrorName = error instanceof Error ? error.name : 'UnknownError';
-    logger.error('Falha não-bloqueante ao revogar sessão administrativa no logout.', {
-      errorName: safeErrorName,
-    });
+    logger.error(
+      'Falha não-bloqueante ao revogar sessão administrativa no logout.',
+      undefined,
+      { errorName: safeErrorName }
+    );
   }
 
   const payload: LogoutResponseDto = logoutResponseSchema.parse({ loggedOut: true });

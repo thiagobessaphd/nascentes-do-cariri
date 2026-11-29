@@ -145,6 +145,8 @@ describe('Proxy de Proteção Administrativa (src/proxy.ts)', () => {
         expect(res.status).toBe(200);
         expect(res.headers.get('location')).toBeNull();
         expect(res.headers.get('x-middleware-next')).toBe('1');
+        expect(res.headers.get('cache-control')).toContain('no-store');
+        expect(res.headers.get('pragma')).toBe('no-cache');
       }
     });
 
