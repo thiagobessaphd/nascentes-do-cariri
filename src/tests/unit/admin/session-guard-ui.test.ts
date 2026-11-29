@@ -206,6 +206,8 @@ describe('Task-32 — Interface de Logout, Alerta de Erro, BFCache e Aviso de Lo
       expect(sessionCss).toContain('max-width: 1240px');
       expect(sessionCss).toContain('min-height: 44px');
       expect(sessionCss).toContain('min-width: 44px');
+      expect(sessionCss).toContain('prefers-reduced-motion');
+      expect(sessionCss).not.toContain('outline: 2px solid #52c3d0');
 
       expect(toastCss).not.toMatch(/rotate\(/i);
       expect(toastCss).not.toMatch(/@keyframes\s+spin/i);

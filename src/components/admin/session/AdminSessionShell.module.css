@@ -154,7 +154,7 @@
 }
 
 .bfcachePrimaryButton:focus-visible {
-  outline: 2px solid #52c3d0;
+  outline: 2px solid #0b4f6c;
   outline-offset: 2px;
 }
 
@@ -196,5 +196,13 @@
 
   .logoutAlertDismiss {
     align-self: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoutAlertDismiss,
+  .bfcachePrimaryButton,
+  .bfcacheSecondaryLink {
+    transition: none;
   }
 }

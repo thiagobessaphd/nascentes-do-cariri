@@ -28,7 +28,7 @@ export {
 };
 
 export const ADMIN_LOGIN_NOTICE_BY_REASON: Readonly<Record<AdminLoginReason, string>> = {
-  [ADMIN_LOGIN_REASONS.LOGOUT]: 'Sua sessão administrativa foi encerrada com segurança.',
+  [ADMIN_LOGIN_REASONS.LOGOUT]: 'Sua sessão foi encerrada com sucesso.',
   [ADMIN_LOGIN_REASONS.SESSION_EXPIRED]:
     'Sua sessão expirou ou foi encerrada. Faça login novamente para continuar.',
 };

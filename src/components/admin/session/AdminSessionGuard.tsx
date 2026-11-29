@@ -18,6 +18,7 @@ import {
 import { AuthClientError, fetchAdminSessionMe } from '@/services/auth.client';
 import {
   consumeAdminLoginSuccessToast,
+  resetAdminSessionTerminationLock,
   subscribeAdminSessionBroadcast,
   subscribeAdminSessionEvents,
   terminateClientAdminSession,
@@ -76,13 +77,23 @@ export function AdminBfcacheCurtainView({
   return (
     <div
       className={styles.bfcacheCurtain}
-      role={isChecking ? 'status' : 'alert'}
-      aria-live={isChecking ? 'polite' : 'assertive'}
+      role={isChecking ? 'status' : 'dialog'}
+      aria-modal={!isChecking ? 'true' : undefined}
+      aria-live={isChecking ? 'polite' : undefined}
       aria-busy={isChecking ? 'true' : 'false'}
+      aria-label={
+        isChecking
+          ? 'Verificando sua sessão administrativa'
+          : 'Confirmação de sessão administrativa'
+      }
       data-testid="admin-bfcache-curtain"
     >
       <div className={styles.bfcacheCard}>
-        <p className={styles.bfcacheTitle}>
+        <p
+          className={styles.bfcacheTitle}
+          role={!isChecking ? 'alert' : undefined}
+          aria-live={!isChecking ? 'assertive' : undefined}
+        >
           {isChecking
             ? 'Verificando sua sessão administrativa...'
             : 'Não foi possível confirmar sua sessão agora.'}
@@ -123,6 +134,7 @@ export function AdminSessionGuard() {
 
   const lastCheckAtRef = useRef<number>(0);
   const revalidationInFlightRef = useRef<boolean>(false);
+  const revalidationModeRef = useRef<'bfcache' | 'background'>('background');
   const bfcacheStateRef = useRef<BfcacheCurtainState>('idle');
 
   useEffect(() => {
@@ -130,19 +142,24 @@ export function AdminSessionGuard() {
   }, [bfcacheState]);
 
   const revalidateSession = useCallback(async (mode: 'bfcache' | 'background'): Promise<void> => {
+    if (mode === 'bfcache') {
+      revalidationModeRef.current = 'bfcache';
+      setBfcacheState('checking');
+    }
+
     if (revalidationInFlightRef.current) {
       return;
     }
 
-    revalidationInFlightRef.current = true;
-    if (mode === 'bfcache') {
-      setBfcacheState('checking');
+    if (mode !== 'bfcache') {
+      revalidationModeRef.current = 'background';
     }
+    revalidationInFlightRef.current = true;
 
     try {
       await fetchAdminSessionMe();
       lastCheckAtRef.current = Date.now();
-      if (mode === 'bfcache') {
+      if (revalidationModeRef.current === 'bfcache') {
         setBfcacheState('idle');
       }
     } catch (error: unknown) {
@@ -151,7 +168,7 @@ export function AdminSessionGuard() {
         return;
       }
 
-      if (mode === 'bfcache') {
+      if (revalidationModeRef.current === 'bfcache') {
         setBfcacheState('error');
       }
     } finally {
@@ -177,6 +194,7 @@ export function AdminSessionGuard() {
 
     const handlePageShow = (event: PageTransitionEvent): void => {
       if (event.persisted) {
+        resetAdminSessionTerminationLock();
         void revalidateSession('bfcache');
       }
     };

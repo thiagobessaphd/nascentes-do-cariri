@@ -472,7 +472,10 @@ export default function LoginForm({
       typeof window.history?.replaceState === 'function'
     ) {
       const currentUrl = new URL(window.location.href);
-      if (currentUrl.searchParams.get('motivo') === ADMIN_LOGIN_REASONS.LOGOUT) {
+      if (
+        resolveAdminLoginReason(currentUrl.searchParams.get('motivo')) ===
+        ADMIN_LOGIN_REASONS.LOGOUT
+      ) {
         currentUrl.searchParams.delete('motivo');
         const nextRelativeUrl = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`;
         window.history.replaceState(null, '', nextRelativeUrl);
@@ -644,7 +647,7 @@ export default function LoginForm({
         open={logoutToastOpen}
         tone="info"
         title="Sessão encerrada"
-        message="Sua sessão foi encerrada com sucesso."
+        message={ADMIN_LOGIN_NOTICE_BY_REASON[ADMIN_LOGIN_REASONS.LOGOUT]}
         dataReason={ADMIN_LOGIN_REASONS.LOGOUT}
         onDismiss={() => setLogoutToastOpen(false)}
       />

@@ -271,6 +271,14 @@ export function terminateClientAdminSession(
 }
 
 /**
+ * Libera exclusivamente a trava single-flight em restaurações via BFCache (`pageshow`),
+ * preservando os listeners montados.
+ */
+export function resetAdminSessionTerminationLock(): void {
+  terminationInFlight = false;
+}
+
+/**
  * Utilitário para resetar a trava single-flight e listeners entre testes automatizados.
  */
 export function resetAdminSessionEventsState(): void {

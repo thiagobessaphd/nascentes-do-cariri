@@ -25,6 +25,7 @@ export interface AdminToastViewProps {
   readonly dataReason?: string | undefined;
   readonly onPause?: (() => void) | undefined;
   readonly onResume?: (() => void) | undefined;
+  readonly onFocusContainer?: (() => void) | undefined;
   readonly onBlurContainer?: ((event: FocusEvent<HTMLDivElement>) => void) | undefined;
 }
 
@@ -40,6 +41,7 @@ export function AdminToastView({
   dataReason,
   onPause,
   onResume,
+  onFocusContainer,
   onBlurContainer,
 }: AdminToastViewProps) {
   const isSuccess = tone === 'success';
@@ -59,7 +61,7 @@ export function AdminToastView({
         data-exiting={isExiting ? 'true' : undefined}
         onMouseEnter={onPause}
         onMouseLeave={onResume}
-        onFocus={onPause}
+        onFocus={onFocusContainer ?? onPause}
         onBlur={onBlurContainer}
       >
         <span
@@ -151,9 +153,11 @@ export function AdminToast({
   durationMs = DEFAULT_ADMIN_TOAST_DURATION_MS,
   dataReason,
 }: AdminToastProps) {
-  const [isPaused, setIsPaused] = useState(false);
+  const [pointerHovered, setPointerHovered] = useState(false);
+  const [focusInside, setFocusInside] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
 
+  const isPaused = pointerHovered || focusInside;
   const remainingMsRef = useRef<number>(durationMs);
   const timerStartedAtRef = useRef<number>(0);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -169,6 +173,8 @@ export function AdminToast({
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReducedMotion) {
+      setPointerHovered(false);
+      setFocusInside(false);
       onDismiss();
       return;
     }
@@ -177,6 +183,8 @@ export function AdminToast({
     exitTimerRef.current = setTimeout(() => {
       exitTimerRef.current = null;
       setIsExiting(false);
+      setPointerHovered(false);
+      setFocusInside(false);
       onDismiss();
     }, ADMIN_TOAST_EXIT_DURATION_MS);
   }, [isExiting, onDismiss]);
@@ -228,11 +236,12 @@ export function AdminToast({
       isExiting={isExiting}
       onDismiss={triggerDismiss}
       dataReason={dataReason}
-      onPause={() => setIsPaused(true)}
-      onResume={() => setIsPaused(false)}
+      onPause={() => setPointerHovered(true)}
+      onResume={() => setPointerHovered(false)}
+      onFocusContainer={() => setFocusInside(true)}
       onBlurContainer={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setIsPaused(false);
+          setFocusInside(false);
         }
       }}
     />

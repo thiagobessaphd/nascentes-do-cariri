@@ -16,6 +16,7 @@ import {
   markAdminLoginSuccessToast,
   notifyAdminSessionExpired,
   resetAdminSessionEventsState,
+  resetAdminSessionTerminationLock,
   subscribeAdminSessionBroadcast,
   subscribeAdminSessionEvents,
   terminateClientAdminSession,
@@ -193,6 +194,16 @@ describe('Barramento de Eventos e Multi-Aba Administrativo (src/services/admin-s
     expect(replaceMock).toHaveBeenCalledTimes(1);
     expect(replaceMock).toHaveBeenCalledWith(firstDestination);
     expect(remoteEvents).toEqual([{ type: ADMIN_LOGIN_REASONS.SESSION_EXPIRED }]);
+
+    // Restaurado por BFCache: destravamento de single-flight preserva listeners
+    resetAdminSessionTerminationLock();
+    const afterBfcacheDestination = terminateClientAdminSession(
+      ADMIN_LOGIN_REASONS.SESSION_EXPIRED,
+      { broadcast: false }
+    );
+    expect(afterBfcacheDestination).toBe(
+      '/admin/login?next=%2Fadmin%2Fimportacoes%2Fhistorico%3Fpage%3D2&motivo=sessao_expirada'
+    );
 
     unsubscribeBroadcast();
   });
