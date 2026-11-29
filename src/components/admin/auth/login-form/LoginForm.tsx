@@ -644,7 +644,7 @@ export default function LoginForm({
         open={logoutToastOpen}
         tone="info"
         title="Sessão encerrada"
-        message="Sua sessão foi encerrada com sucesso.."
+        message="Sua sessão foi encerrada com sucesso."
         dataReason={ADMIN_LOGIN_REASONS.LOGOUT}
         onDismiss={() => setLogoutToastOpen(false)}
       />

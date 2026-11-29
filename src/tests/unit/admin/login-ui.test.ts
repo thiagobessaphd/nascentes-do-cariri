@@ -161,7 +161,7 @@ describe('US-15 / Task-30 — Tela de Login Acessível e Proteção contra Abuso
       expect(logoutHtml).toContain('data-reason="logout"');
       expect(logoutHtml).toContain('role="status"');
       expect(logoutHtml).toContain('Sessão encerrada');
-      expect(logoutHtml).toContain('Você saiu com segurança.');
+      expect(logoutHtml).toContain('Sua sessão foi encerrada com sucesso.');
       expect(logoutHtml).not.toContain('data-testid="admin-login-notice"');
 
       const expiredElement = await AdminLoginPage({
