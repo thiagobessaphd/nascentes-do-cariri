@@ -297,6 +297,36 @@ A matriz estabelece para cada requisito:
     - `AdminNav` restrito aos 3 módulos do MVP (`Visão Geral`, `Importação de Dados`, `Histórico de Lotes`) com correspondência exata em `/admin` (exatamente 1 `aria-current="page"` por rota).
     - Cobertura SSR dos estados **carregamento** (skeletons CSS suaves sem spinners), **populado** (KPIs com `tabular-nums`, `ImportStatusBadge`, data `America/Fortaleza`, tabela desktop + cards mobile `360px`), **vazio** (total e parciais com CTA para primeira importação) e **erro** (`role="alert"`, retry recuperável e variante de sessão expirada sem detalhes técnicos).
 
+### 3.17. Logout Administrativo, Remoção de `dev-session` e Guardas de Navegação (`US-16` / `Task-32` / `RF01` / `RNF03` / `RNF06` / `CT-BE-02`)
+* **Arquivos:**
+  - `src/tests/integration/auth/logout.test.ts`
+  - `src/tests/unit/modules/auth/auth-routes.test.ts`
+  - `src/tests/unit/security/session-cookies.test.ts`
+  - `src/tests/unit/security/proxy.test.ts`
+  - `src/tests/unit/security/admin-guard.test.ts`
+  - `src/tests/unit/services/admin-session-events.test.ts`
+  - `src/tests/unit/services/auth-client.test.ts`
+  - `src/tests/unit/services/painel-client.test.ts`
+  - `src/tests/unit/services/importacoes-client.test.ts`
+  - `src/tests/unit/admin/session-guard-ui.test.ts`
+  - `src/tests/unit/admin/login-ui.test.ts`
+  - `src/tests/unit/admin/dashboard-ui.test.ts`
+  - `src/tests/unit/admin/importacoes-ui.test.ts`
+  - `src/tests/unit/admin/importacoes-history-detail-ui.test.ts`
+* **Regras Verificadas:**
+  - **Endpoint de Logout, Revogação Persistida e Limpeza Dupla de Cookies (`POST /api/admin/auth/logout`):**
+    - Revogação real no MySQL (`sessoes.revokedAt`) isolada à sessão atual (mantendo outras sessões simultâneas ativas), expiração simultânea dos cookies `__Host-nascentes.session-token` e `nascentes.session-token` (`serializeAllExpiredSessionCookies` com `Max-Age=0` e `Expires=Thu, 01 Jan 1970 00:00:00 GMT`), resposta validada por `logoutResponseSchema` (`{ loggedOut: true }`), cabeçalhos `no-store` / `no-referrer` e `405 Allow: POST`.
+    - Proteção CSRF Same-Origin / `Sec-Fetch-Site` rejeitando origens externas, `null` ou malformadas com `403 FORBIDDEN_CROSS_ORIGIN` sem revogar a sessão no banco nem emitir `Set-Cookie`.
+    - Execução idempotente e *best-effort* mesmo com cookie expirado/ausente (isentado no `src/proxy.ts`) ou erro transitório de banco (com log sanitizado sem vazamento de tokens).
+  - **Defesa em Profundidade, Anti-Cache e Remoção de `dev-session` (`src/proxy.ts` e 4 páginas `(protected)`):**
+    - Remoção integral de `/api/admin/dev-session`, `scripts/dev-session.ts` e script `auth:dev`, com bloqueio `401` da rota legada no proxy em todos os ambientes.
+    - Cabeçalhos `NO_STORE_HEADERS` nas respostas das 4 rotas `/admin*` no proxy, `cache: 'no-store'` em `importacoes.client.ts`, e `force-dynamic` + `requireAdminPageSession()` em `/admin`, `/admin/importacoes`, `/admin/importacoes/historico` e `/admin/importacoes/[id]` (executado antes de `notFound()` para eliminar oráculo de IDs).
+    - Allowlist fechada de motivos (`ADMIN_LOGIN_REASONS`: `logout` e `sessao_expirada`) anexando `?motivo=sessao_expirada` quando havia cookie inválido/revogado, sem abrir *Open Redirect*.
+  - **Guardas de Navegador, Multi-Aba, BFCache e UX Acessível (`AdminSessionGuard` / `LogoutButton` / `AdminToast`):**
+    - Barramento `admin-session-events.ts` isolando `BroadcastChannel('nascentes-admin-auth')`, limpeza de prévia (`clearPreviewSession()`), trava *single-flight* e `window.location.replace(...)` sem violar o guardrail de ausência de Web Storage em `auth.client.ts` e `LoginForm.tsx`.
+    - Interceptação reativa em `painel.client.ts` (`401`/`403`) e `importacoes.client.ts` (`401` e `403 FORBIDDEN_INACTIVE_USER`, preservando `403 IMPORTACAO_OWNERSHIP_FORBIDDEN` sem deslogar).
+    - Botão `Sair` ativo com clique direto (`"Saindo..."` sem spinner nem `opacity: 0.55`), alerta persistente `role="alert"` abaixo do header em falha de rede/`5xx`, cortina opaca anti-BFCache (`pageshow` `event.persisted`), revalidação com throttle de `15s` em `visibilitychange`/`focus` (ignorando falhas transitórias) e `AdminToast` acessível no canto superior esquerdo (entrada/saída respeitando `prefers-reduced-motion`) para confirmações finais de login e logout, preservando banner persistente para `?motivo=sessao_expirada`.
+
 ---
 
 ## 4. Scripts Automatizados
