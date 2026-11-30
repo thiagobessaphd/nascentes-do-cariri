@@ -4,6 +4,8 @@
  * Cobre POST /api/admin/auth/login e GET /api/admin/auth/me (contratos, headers, cookies e erros).
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import 'dotenv/config';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -538,6 +540,66 @@ describe('Rotas HTTP de Autenticação Administrativa (/api/admin/auth/*)', () =
       const res = await logoutPOST(req);
       expect(res.status).toBe(200);
       expect(hoistedMocks.revokeSessionByToken).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve aceitar logout em porta não-padrão via proxy Docker (x-forwarded-host com :8080 ou x-forwarded-port)', async () => {
+      hoistedMocks.revokeSessionByToken.mockResolvedValue(true);
+
+      const reqWithPortInForwardedHost = new NextRequest('http://localhost/api/admin/auth/logout', {
+        method: 'POST',
+        headers: {
+          origin: 'http://localhost:8080',
+          host: 'localhost:8080',
+          'x-forwarded-host': 'localhost:8080',
+          'x-forwarded-proto': 'http',
+          'x-forwarded-port': '80',
+          'sec-fetch-site': 'same-origin',
+        },
+      });
+
+      const res1 = await logoutPOST(reqWithPortInForwardedHost);
+      expect(res1.status).toBe(200);
+
+      const reqWithForwardedPortOnly = new NextRequest('http://localhost/api/admin/auth/logout', {
+        method: 'POST',
+        headers: {
+          origin: 'http://localhost:8080',
+          host: 'localhost',
+          'x-forwarded-host': 'localhost',
+          'x-forwarded-proto': 'http',
+          'x-forwarded-port': '8080',
+          'sec-fetch-site': 'same-origin',
+        },
+      });
+
+      const res2 = await logoutPOST(reqWithForwardedPortOnly);
+      expect(res2.status).toBe(200);
+
+      const reqHostilePort = new NextRequest('http://localhost/api/admin/auth/logout', {
+        method: 'POST',
+        headers: {
+          origin: 'http://evil.example:8080',
+          host: 'localhost',
+          'x-forwarded-host': 'localhost',
+          'x-forwarded-proto': 'http',
+          'x-forwarded-port': '8080',
+          'sec-fetch-site': 'same-origin',
+        },
+      });
+
+      const res3 = await logoutPOST(reqHostilePort);
+      expect(res3.status).toBe(403);
+      expect(hoistedMocks.revokeSessionByToken).toHaveBeenCalledTimes(2);
+    });
+
+    it('deve configurar Nginx proxy-params.conf com $http_host preservando a porta em Host e X-Forwarded-Host', () => {
+      const proxyParams = fs.readFileSync(
+        path.resolve(process.cwd(), 'docker/nginx/snippets/proxy-params.conf'),
+        'utf-8'
+      );
+
+      expect(proxyParams).toContain('proxy_set_header Host $http_host;');
+      expect(proxyParams).toContain('proxy_set_header X-Forwarded-Host $http_host;');
     });
 
     it('deve rejeitar com 403 FORBIDDEN_CROSS_ORIGIN sem revogar sessão nem limpar cookies em origem externa ou malformada', async () => {
