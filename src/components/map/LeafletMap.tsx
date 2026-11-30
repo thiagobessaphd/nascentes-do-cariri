@@ -19,6 +19,16 @@ import {
   type MapFilterState,
 } from './map-filters';
 import {
+  DEFAULT_BASE_LAYER_ID,
+  attachBaseTileLayer,
+  detachBaseTileLayer,
+  resolveBaseLayerSpec,
+  sanitizeBaseLayerId,
+  swapLeafletBaseLayer,
+  type MapBaseLayerId,
+  type TileLayerHandlers,
+} from './map-layers';
+import {
   createNascenteClusterGroup,
   createNascentesMarkers,
   initMarkerClusterPlugin,
@@ -26,6 +36,7 @@ import {
 import MapCounter from './MapCounter';
 import MapFeedback from './MapFeedback';
 import MapFilters from './MapFilters';
+import MapLayerSwitcher from './MapLayerSwitcher';
 import styles from './LeafletMap.module.css';
 import './map-markers.module.css';
 import './map-popup.module.css';
@@ -39,8 +50,16 @@ export default function LeafletMap({ className, params }: LeafletMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const clusterGroupRef = useRef<L.MarkerClusterGroup | null>(null);
+  const activeTileLayerRef = useRef<L.TileLayer | null>(null);
+  const activeLayerIdRef = useRef<MapBaseLayerId | null>(null);
+  const activeTileHandlersRef = useRef<TileLayerHandlers | null>(null);
   const [hasTileError, setHasTileError] = useState<boolean>(false);
   const [initialTotal, setInitialTotal] = useState<number | undefined>(undefined);
+  const [rawBaseLayer, setRawBaseLayer] = useState<MapBaseLayerId>(DEFAULT_BASE_LAYER_ID);
+  const activeBaseLayer: MapBaseLayerId = sanitizeBaseLayerId(
+    rawBaseLayer,
+    mapConfig.satellite.enabled
+  );
 
   const [rawFilterState, setFilterState] = useState<MapFilterState>(() =>
     createInitialMapFilterState(params)
@@ -99,21 +118,19 @@ export default function LeafletMap({ className, params }: LeafletMapProps) {
       preferCanvas: false,
     });
 
-    const tileLayer = L.tileLayer(mapConfig.tileUrl, {
-      attribution: mapConfig.attribution,
-      minZoom: mapConfig.minZoom,
-      maxZoom: mapConfig.maxZoom,
-    });
-
-    tileLayer.on('tileerror', () => {
-      setHasTileError(true);
-    });
-
-    tileLayer.on('tileload', () => {
-      setHasTileError(false);
-    });
-
-    tileLayer.addTo(map);
+    const initialSpec = resolveBaseLayerSpec(DEFAULT_BASE_LAYER_ID, mapConfig);
+    const initialHandlers: TileLayerHandlers = {
+      tileerror: () => {
+        setHasTileError(true);
+      },
+      tileload: () => {
+        setHasTileError(false);
+      },
+    };
+    const tileLayer = attachBaseTileLayer(L, map, initialSpec, initialHandlers);
+    activeTileLayerRef.current = tileLayer;
+    activeLayerIdRef.current = initialSpec.id;
+    activeTileHandlersRef.current = initialHandlers;
 
     L.control.scale({ imperial: false, metric: true }).addTo(map);
 
@@ -187,10 +204,45 @@ export default function LeafletMap({ className, params }: LeafletMapProps) {
         }
         clusterGroupRef.current = null;
       }
+      detachBaseTileLayer(
+        map,
+        activeTileLayerRef.current,
+        activeTileHandlersRef.current
+      );
+      activeTileLayerRef.current = null;
+      activeLayerIdRef.current = null;
+      activeTileHandlersRef.current = null;
       map.remove();
       mapRef.current = null;
     };
   }, []);
+
+  // Alterna a camada base (OSM <-> Satélite) preservando zoom, centro, filtros, clusters e popup
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || activeLayerIdRef.current === activeBaseLayer) {
+      return;
+    }
+
+    const result = swapLeafletBaseLayer({
+      leaflet: L,
+      map,
+      currentLayer: activeTileLayerRef.current,
+      currentHandlers: activeTileHandlersRef.current,
+      nextLayerId: activeBaseLayer,
+      config: mapConfig,
+      onTileError: () => {
+        setHasTileError(true);
+      },
+      onTileLoad: () => {
+        setHasTileError(false);
+      },
+    });
+
+    activeTileLayerRef.current = result.tileLayer;
+    activeLayerIdRef.current = result.layerId;
+    activeTileHandlersRef.current = result.handlers;
+  }, [activeBaseLayer]);
 
   // Sincronização dos marcadores e enquadramento cartográfico quando os dados mudam
   useEffect(() => {
@@ -286,6 +338,18 @@ export default function LeafletMap({ className, params }: LeafletMapProps) {
     setFilterState(clearMapFilterState());
   };
 
+  const handleBaseLayerChange = (nextLayer: MapBaseLayerId): void => {
+    const sanitizedLayer = sanitizeBaseLayerId(
+      nextLayer,
+      mapConfig.satellite.enabled
+    );
+    if (sanitizedLayer === activeBaseLayer) {
+      return;
+    }
+    setHasTileError(false);
+    setRawBaseLayer(sanitizedLayer);
+  };
+
   const containerClassName = className
     ? `${styles.mapContainer} ${className}`
     : styles.mapContainer;
@@ -318,6 +382,12 @@ export default function LeafletMap({ className, params }: LeafletMapProps) {
           isLoading={status === 'loading'}
         />
       </div>
+      {mapConfig.satellite.enabled && (
+        <MapLayerSwitcher
+          activeLayer={activeBaseLayer}
+          onChange={handleBaseLayerChange}
+        />
+      )}
       <MapFeedback
         status={status}
         error={error}
