@@ -87,4 +87,57 @@ describe('Configuração do Mapa do Cliente (src/config/map.ts)', () => {
     expect(mapConfig.minZoom).toBe(6);
     expect(mapConfig.maxZoom).toBe(19);
   });
+
+  it('deve carregar configuração padrão Esri World Imagery para satélite quando variáveis estiverem ausentes ou vazias', async () => {
+    delete process.env.NEXT_PUBLIC_MAP_SATELLITE_ENABLED;
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL = '   ';
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_ATTRIBUTION = '';
+    delete process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_NATIVE_ZOOM;
+    delete process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_ZOOM;
+
+    const { mapConfig, DEFAULT_SATELLITE_CONFIG } = await import('@/config/map');
+
+    expect(mapConfig.satellite).toEqual(DEFAULT_SATELLITE_CONFIG);
+    expect(mapConfig.satellite.enabled).toBe(true);
+    expect(mapConfig.satellite.tileUrl).toMatch(/^https:\/\//);
+    expect(mapConfig.satellite.attribution).toContain('Esri');
+    expect(mapConfig.satellite.maxNativeZoom).toBe(17);
+    expect(mapConfig.satellite.maxZoom).toBe(19);
+  });
+
+  it('deve aceitar variáveis customizadas de satélite incluindo NEXT_PUBLIC_MAP_SATELLITE_ENABLED=false', async () => {
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_ENABLED = 'false';
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL = 'https://sat.exemplo.org/{z}/{y}/{x}.jpg';
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_ATTRIBUTION = '&copy; Satélite UFCA';
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_NATIVE_ZOOM = '16';
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_ZOOM = '18';
+
+    const { mapConfig } = await import('@/config/map');
+
+    expect(mapConfig.satellite).toEqual({
+      enabled: false,
+      tileUrl: 'https://sat.exemplo.org/{z}/{y}/{x}.jpg',
+      attribution: '&copy; Satélite UFCA',
+      maxNativeZoom: 16,
+      maxZoom: 18,
+    });
+  });
+
+  it('deve isolar fallback de satélite (HTTP inseguro ou maxNativeZoom > maxZoom) sem derrubar config OSM válida', async () => {
+    process.env.NEXT_PUBLIC_TILE_URL = 'https://custom-osm.org/{z}/{x}/{y}.png';
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL = 'http://inseguro.exemplo.org/{z}/{y}/{x}.jpg';
+
+    const first = await import('@/config/map');
+    expect(first.mapConfig.tileUrl).toBe('https://custom-osm.org/{z}/{x}/{y}.png');
+    expect(first.mapConfig.satellite).toEqual(first.DEFAULT_SATELLITE_CONFIG);
+
+    vi.resetModules();
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL = 'https://sat.exemplo.org/{z}/{y}/{x}.jpg';
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_NATIVE_ZOOM = '20';
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_ZOOM = '18';
+
+    const second = await import('@/config/map');
+    expect(second.mapConfig.tileUrl).toBe('https://custom-osm.org/{z}/{x}/{y}.png');
+    expect(second.mapConfig.satellite).toEqual(second.DEFAULT_SATELLITE_CONFIG);
+  });
 });

@@ -1,0 +1,580 @@
+/**
+ * Nascentes do Cariri — Estilos do Layout Institucional Administrativo (UFCA)
+ *
+ * Identidade visual alinhada à Universidade Federal do Cariri (UFCA):
+ * - Marrom Institucional UFCA: #331509 / #261006
+ * - Azul Hidrológico (Nascentes): #0b4f6c / #083b52 / #52c3d0
+ * - Verde Chapada do Araripe: #166534 / #7bc142
+ * - Laranja/Ocre Cariri: #f17d42 / #f9c23c
+ */
+
+.adminShell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f4f6f8;
+  color: #1e293b;
+}
+
+/* Atalho de Acessibilidade por Teclado (Skip Link) */
+.skipLink {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skipLink:focus-visible {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 60;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.625rem 1rem;
+  overflow: visible;
+  clip: auto;
+  display: inline-flex;
+  align-items: center;
+  background-color: #0b4f6c;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  outline: 2px solid #52c3d0;
+  outline-offset: 2px;
+}
+
+/* Envoltório Fixo de Todo o Conjunto Superior (Barra + Filete + Header) */
+.headerWrapper {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+}
+
+/* Barra Institucional Superior Resumida */
+.institutionalTopBar {
+  background-color: #261006;
+  color: #f8fafc;
+  font-size: 0.75rem;
+  border-bottom: 1px solid #3b180b;
+}
+
+.topBarContainer {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0.45rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.topBarInstitution {
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f1f5f9;
+  font-size: 0.71875rem;
+}
+
+.topBarMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.restrictedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #e2e8f0;
+  font-weight: 600;
+  font-size: 0.6875rem;
+  letter-spacing: 0.03em;
+}
+
+.topBarDivider {
+  color: rgba(255, 255, 255, 0.2);
+  font-size: 0.6875rem;
+  user-select: none;
+}
+
+.topBarMapLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #f8fafc;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0.2rem 0.55rem;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: all 0.15s ease;
+}
+
+.topBarMapLink:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
+
+.topBarMapLink:focus-visible {
+  outline: 2px solid #52c3d0;
+  outline-offset: 2px;
+}
+
+/* Filete Cromático da Identidade UFCA */
+.ufcaAccentStrip {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #331509 0%,
+    #331509 25%,
+    #f17d42 25%,
+    #f17d42 45%,
+    #f9c23c 45%,
+    #f9c23c 62%,
+    #7bc142 62%,
+    #7bc142 80%,
+    #52c3d0 80%,
+    #52c3d0 100%
+  );
+}
+
+/* Cabeçalho Principal Administrativo */
+.adminHeader {
+  background-color: #ffffff;
+  border-bottom: 1px solid #d8dee9;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05);
+}
+
+.headerContainer {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0.875rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.brandGroup {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.125rem;
+  text-decoration: none;
+  min-width: 0;
+  padding: 0.125rem 0.25rem;
+  margin: -0.125rem -0.25rem;
+  border-radius: 4px;
+  color: inherit;
+}
+
+.brandLink:hover .systemTitle {
+  color: #0b4f6c;
+}
+
+.brandLink:focus-visible {
+  outline: 2px solid #0b4f6c;
+  outline-offset: 4px;
+}
+
+.headerLogoImg {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  mix-blend-mode: multiply;
+}
+
+.brandDivider {
+  width: 1px;
+  height: 38px;
+  background-color: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.systemIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.systemTitle {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  transition: color 0.15s ease;
+}
+
+.systemSubtitle {
+  font-size: 0.75rem;
+  color: #64748b;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* Grupo de Controles do Cabeçalho (Navegação + Perfil do Usuário) */
+.headerControls {
+  display: flex;
+  align-items: center;
+  gap: 1.125rem;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.adminNav {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.navDivider {
+  width: 1px;
+  height: 22px;
+  background-color: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.userProfileArea {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+  min-width: 0;
+  padding-left: 0.25rem;
+}
+
+.userAvatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background:
+    linear-gradient(#331509, #331509) padding-box,
+    conic-gradient(
+      #f17d42 0% 25%,
+      #f9c23c 25% 50%,
+      #7bc142 50% 75%,
+      #52c3d0 75% 100%
+    ) border-box;
+  border: 2.5px solid transparent;
+  color: #ffffff;
+  font-size: 0.71875rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.userInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.userName {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 185px;
+  letter-spacing: -0.01em;
+}
+
+.userEmail {
+  font-size: 0.6875rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 185px;
+}
+
+.logoutButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.71875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  min-height: 44px;
+  min-width: 44px;
+  margin-left: 0.25rem;
+  flex-shrink: 0;
+}
+
+.logoutButton:not(:disabled):not([aria-disabled='true']):hover {
+  background-color: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.logoutButton:disabled,
+.logoutButton[aria-disabled='true'] {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+  cursor: not-allowed;
+}
+
+.logoutButton:focus-visible {
+  outline: 2px solid #b91c1c;
+  outline-offset: 2px;
+}
+
+.logoutLabel {
+  font-size: 0.6875rem;
+}
+
+.externalArrow {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+/* Conteúdo Principal */
+.adminMain {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.adminMain:focus {
+  outline: none;
+}
+
+/* Rodapé Institucional UFCA */
+.adminFooter {
+  background-color: #ffffff;
+  border-top: 1px solid #d8dee9;
+  margin-top: 2rem;
+}
+
+.footerContainer {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.footerLogoWrapper {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-shrink: 0;
+}
+
+.footerLogoDivider {
+  width: 1px;
+  height: 38px;
+  background-color: #cbd5e1;
+}
+
+.footerLogoImg {
+  width: 116px;
+  height: 116px;
+  object-fit: contain;
+  flex-shrink: 0;
+  mix-blend-mode: multiply;
+}
+
+.footerInfoArea {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 0.15rem;
+}
+
+.footerUniversityName {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #331509;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+.footerProjectName {
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0;
+}
+
+.footerDepartment {
+  font-size: 0.71875rem;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.35;
+}
+
+@media (max-width: 1200px) {
+  .headerContainer {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .headerControls {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding-top: 0.625rem;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  .navDivider {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .headerWrapper {
+    position: static;
+  }
+
+  .topBarContainer {
+    padding: 0.45rem 1rem;
+    justify-content: space-between;
+  }
+
+  .topBarMapLink {
+    min-height: 44px;
+    padding: 0.35rem 0.75rem;
+  }
+
+  .headerContainer {
+    padding: 0.875rem 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.875rem;
+  }
+
+  .brandGroup {
+    width: 100%;
+  }
+
+  .brandLink {
+    max-width: 100%;
+  }
+
+  .headerControls {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  .adminNav {
+    width: 100%;
+  }
+
+  .userProfileArea {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 0;
+    padding-top: 0.5rem;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  .userInfo {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .userName,
+  .userEmail {
+    max-width: 100%;
+  }
+
+  .navDivider {
+    display: none;
+  }
+
+  .footerContainer {
+    padding: 1.5rem 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+
+  .footerInfoArea {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 480px) {
+  .brandLink {
+    gap: 0.75rem;
+  }
+
+  .headerLogoImg {
+    height: 32px;
+  }
+
+  .brandDivider {
+    height: 30px;
+  }
+
+  .systemTitle {
+    font-size: 0.9375rem;
+  }
+
+  .footerLogoImg {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topBarMapLink,
+  .systemTitle,
+  .logoutButton {
+    transition: none;
+  }
+}

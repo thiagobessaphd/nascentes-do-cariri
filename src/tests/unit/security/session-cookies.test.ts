@@ -4,6 +4,7 @@ import {
   SESSION_COOKIE_NAMES,
   extractSessionToken,
   getSessionCookieConfig,
+  serializeAllExpiredSessionCookies,
   serializeExpiredSessionCookie,
   serializeSessionCookie,
 } from '@/config/session-cookies';
@@ -101,6 +102,26 @@ describe('Contrato e Configuração de Cookies de Sessão', () => {
     });
   });
 
+  describe('serializeAllExpiredSessionCookies()', () => {
+    it('deve expirar ambos os cookies (__Host- e desenvolvimento) sem duplicatas', () => {
+      const cookies = serializeAllExpiredSessionCookies();
+
+      expect(cookies).toHaveLength(2);
+      const prodCookie = cookies.find((c) => c.startsWith(`${SESSION_COOKIE_NAMES.PRODUCTION}=`));
+      const devCookie = cookies.find((c) => c.startsWith(`${SESSION_COOKIE_NAMES.DEVELOPMENT}=`));
+
+      expect(prodCookie).toBeDefined();
+      expect(prodCookie).toContain('Max-Age=0');
+      expect(prodCookie).toContain('HttpOnly');
+      expect(prodCookie).toContain('Secure');
+
+      expect(devCookie).toBeDefined();
+      expect(devCookie).toContain('Max-Age=0');
+      expect(devCookie).toContain('HttpOnly');
+      expect(devCookie).not.toContain('Secure');
+    });
+  });
+
   describe('extractSessionToken()', () => {
     it('deve retornar null se o cabeçalho for nulo, indefinido ou vazio', () => {
       expect(extractSessionToken(null)).toBeNull();
@@ -143,6 +164,32 @@ describe('Contrato e Configuração de Cookies de Sessão', () => {
       const token = extractSessionToken(unrelatedHeader);
 
       expect(token).toBeNull();
+    });
+
+    it('deve tratar percent-encoding malformado sem lançar URIError', () => {
+      expect(() =>
+        extractSessionToken('__Host-nascentes.session-token=%E0%A4%A')
+      ).not.toThrow();
+      expect(extractSessionToken('__Host-nascentes.session-token=%E0%A4%A')).toBeNull();
+      expect(
+        extractSessionToken(
+          '__Host-nascentes.session-token=%E0%A4%A; nascentes.session-token=fallback-valido'
+        )
+      ).toBe('fallback-valido');
+    });
+
+    it('deve priorizar __Host- sobre o cookie de desenvolvimento e ignorar valores vazios', () => {
+      const reverseOrderHeader =
+        'nascentes.session-token=token-dev-antigo; __Host-nascentes.session-token=token-prod-atual';
+      expect(extractSessionToken(reverseOrderHeader)).toBe('token-prod-atual');
+
+      const emptyProdWithValidDev =
+        '__Host-nascentes.session-token=; nascentes.session-token=token-dev-ativo';
+      expect(extractSessionToken(emptyProdWithValidDev)).toBe('token-dev-ativo');
+
+      const emptyDevWithValidProd =
+        'nascentes.session-token=; __Host-nascentes.session-token=token-prod-ativo';
+      expect(extractSessionToken(emptyDevWithValidProd)).toBe('token-prod-ativo');
     });
   });
 });

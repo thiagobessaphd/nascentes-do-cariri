@@ -48,7 +48,13 @@ Todas as variáveis do servidor são estritamente validadas na inicialização v
 | `MAX_UPLOAD_SIZE_BYTES` | Servidor | Teto de arquivo TXT: `5242880` (5 MB). |
 | `NEXT_PUBLIC_TILE_URL` | Público | URL template do provedor de tiles OpenStreetMap (ver pendência 19.2.3). |
 | `NEXT_PUBLIC_TILE_ATTRIBUTION` | Público | `&copy; OpenStreetMap contributors` |
+| `NEXT_PUBLIC_TILE_MIN_ZOOM` | Público | `6` |
 | `NEXT_PUBLIC_TILE_MAX_ZOOM` | Público | `19` |
+| `NEXT_PUBLIC_MAP_SATELLITE_ENABLED` | Público | Habilita (`true`/`1`) ou desativa (`false`/`0`) o seletor opcional **Mapa \| Satélite** em `/mapa`. Padrão: `true`. |
+| `NEXT_PUBLIC_MAP_SATELLITE_TILE_URL` | Público | Endpoint HTTPS da camada satélite (`Esri World Imagery` padrão, sem chave de API). |
+| `NEXT_PUBLIC_MAP_SATELLITE_ATTRIBUTION` | Público | Atribuição obrigatória da Esri e comunidade GIS para tiles de satélite. |
+| `NEXT_PUBLIC_MAP_SATELLITE_MAX_NATIVE_ZOOM` | Público | Zoom nativo máximo antes do *upscale* (`17`, evitando placeholder de zoom indisponível no Cariri). |
+| `NEXT_PUBLIC_MAP_SATELLITE_MAX_ZOOM` | Público | Zoom máximo permitido no mapa em modo satélite (`19`; exige `MAX_NATIVE_ZOOM <= MAX_ZOOM`). |
 | `NEXT_PUBLIC_MAP_DEFAULT_LAT` | Público | Latitude inicial centralizada no Cariri (padrão: `-7.23456789`). |
 | `NEXT_PUBLIC_MAP_DEFAULT_LNG` | Público | Longitude inicial centralizada no Cariri (padrão: `-39.12345678`). |
 | `NEXT_PUBLIC_MAP_DEFAULT_ZOOM` | Público | Nível de zoom inicial (padrão: `10`). |
@@ -256,7 +262,7 @@ Em estrito alinhamento com a seção 19.2 do documento de requisitos do projeto,
 | :---: | :--- | :---: | :--- |
 | **19.2.1** | **Volume de Registros:** Quantos registros são esperados inicialmente e no horizonte de alguns anos? | **Pendente** | O sistema foi dimensionado defensivamente com paginação com teto rígido (`take <= 100`) e suporte a índices B-Tree em `(ativo, municipio)`. O backup atual assume crescimento de até 100.000 registros sem necessidade de particionamento. |
 | **19.2.2** | **Limites Geográficos do Cariri:** Quais limites geográficos exatos serão usados para representar o Cariri Cearense no enquadramento padrão? | **Pendente** | Coordenadas provisórias fixadas em `src/config/env.ts` (`lat: -7.23456789`, `lng: -39.12345678`, `zoom: 10`). Os limites exatos (*bounding box*) serão refinados na Sprint 2 (Feature-3). |
-| **19.2.3** | **Provedor de Tiles em Produção:** Qual serviço de tiles baseado em OpenStreetMap será usado em produção, considerando política de uso, capacidade e disponibilidade? | **Pendente** | O endpoint padrão do OpenStreetMap público (`tile.openstreetmap.org`) destina-se apenas a desenvolvimento. A instituição/projeto deve contratar ou selecionar um provedor com SLA (ex: Stadia Maps, Mapbox, ou servidor de tiles próprio) antes da publicação em larga escala. |
+| **19.2.3** | **Provedor de Tiles em Produção:** Qual serviço de tiles baseado em OpenStreetMap será usado em produção, considerando política de uso, capacidade e disponibilidade? | **Pendente** | O mapa inicia sempre em OpenStreetMap (`RF08`), cujo endpoint público padrão (`tile.openstreetmap.org`) destina-se apenas a desenvolvimento e deve ser substituído por provedor com SLA antes da publicação em larga escala. Para a visualização opcional de **Satélite**, adota-se `Esri World Imagery` via HTTPS (sem chave/token, atribuição oficial visível e `maxNativeZoom=17`/`maxZoom=19`), podendo ser desativada via `NEXT_PUBLIC_MAP_SATELLITE_ENABLED=false` (exige novo build por ser variável `NEXT_PUBLIC_*`). |
 | **19.2.4** | **Metadados Futuros (Fotos e Acesso):** Será necessário publicar fotos, estado de conservação ou situação de acesso das nascentes em uma segunda versão? | **Pendente** | Fora do escopo do MVP. O modelo atual preserva o formato TXT unificado com os 7 campos obrigatórios especificados. |
 
 ---

@@ -1,0 +1,147 @@
+/**
+ * Nascentes do Cariri — Skeleton de Carregamento (loading.tsx) de Importações
+ */
+
+.container {
+  max-width: 1240px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  box-sizing: border-box;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes youtubeImportRoutePulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.38;
+  }
+}
+
+.skeletonLine {
+  display: block;
+  border-radius: 5px;
+  background-color: #dbe3ed;
+  animation: youtubeImportRoutePulse 1.35s ease-in-out infinite;
+}
+
+.headerCard,
+.workspaceCard {
+  background-color: #ffffff;
+  border: 1px solid #d8dee9;
+  border-top: 3px solid #331509;
+  border-radius: 6px;
+  padding: 1.75rem 2rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.headerCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.headerTextGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1 1 320px;
+}
+
+.overlineBar {
+  height: 12px;
+  width: 185px;
+}
+
+.titleBar {
+  height: 28px;
+  width: 340px;
+  max-width: 100%;
+}
+
+.subtitleBar {
+  height: 14px;
+  width: 78%;
+}
+
+.historyBtnBar {
+  height: 44px;
+  width: 176px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.workspaceCard {
+  border-top-color: #0b4f6c;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.sectionTitleBar {
+  height: 20px;
+  width: 240px;
+}
+
+.dropzoneBox {
+  border: 2px dashed #cbd5e1;
+  border-radius: 6px;
+  padding: 2.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dropIconBar {
+  height: 44px;
+  width: 44px;
+  border-radius: 9999px;
+}
+
+.dropLabelBar {
+  height: 16px;
+  width: 280px;
+  max-width: 100%;
+}
+
+.dropHintBar {
+  height: 13px;
+  width: 210px;
+  max-width: 100%;
+}
+
+.actionsFooter {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.primaryActionBar {
+  height: 44px;
+  width: 210px;
+  border-radius: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonLine {
+    animation: none;
+  }
+}
