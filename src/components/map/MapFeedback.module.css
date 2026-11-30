@@ -216,11 +216,18 @@
   outline-offset: 1px;
 }
 
+/* Adaptações para Tablets e Telas Médias (<= 900px) */
+@media (max-width: 900px) {
+  .feedbackCard {
+    top: 190px;
+  }
+}
+
 /* Adaptações para Viewports Compactos / Mobile (<= 640px) */
 @media (max-width: 640px) {
   .feedbackLoading,
   .feedbackError {
-    top: 112px;
+    top: 158px;
     width: calc(100% - 32px);
     max-width: 380px;
     padding: 10px 14px;
@@ -230,7 +237,7 @@
   }
 
   .feedbackEmpty {
-    top: 108px;
+    top: 158px;
     display: grid;
     grid-template-columns: 28px 1fr;
     align-items: center;

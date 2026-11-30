@@ -292,8 +292,10 @@ describe('Camadas Base do Mapa (OSM e Satélite Esri World Imagery)', () => {
         'utf-8'
       );
 
+      expect(css).toContain('min-height: 30px;');
       expect(css).toContain('min-height: 44px;');
       expect(css).toContain('min-width: 44px;');
+      expect(css).toContain('z-index: 999;');
       expect(css).toContain('top: 100px;');
       expect(css).toContain('left: 12px;');
       expect(css).toContain(':focus-visible');
@@ -335,6 +337,23 @@ describe('Camadas Base do Mapa (OSM e Satélite Esri World Imagery)', () => {
       expect(css).toContain('drop-shadow(0 2px 6px rgba(15, 23, 42, 0.5))');
       expect(css).toContain('border: 2px solid rgba(255, 255, 255, 0.92);');
       expect(css).toContain('font-variant-numeric: tabular-nums;');
+    });
+
+    it('mantém feedback cards em tablet e mobile abaixo do MapLayerSwitcher sem colisão', () => {
+      const feedbackCss = fs.readFileSync(
+        path.join(mapComponentsDir, 'MapFeedback.module.css'),
+        'utf-8'
+      );
+      const mapCss = fs.readFileSync(
+        path.join(mapComponentsDir, 'LeafletMap.module.css'),
+        'utf-8'
+      );
+
+      expect(feedbackCss).toContain('@media (max-width: 900px)');
+      expect(feedbackCss).toContain('top: 190px;');
+      expect(feedbackCss).toContain('top: 158px;');
+      expect(mapCss).toContain('top: 190px;');
+      expect(mapCss).toContain('top: 158px;');
     });
   });
 });
