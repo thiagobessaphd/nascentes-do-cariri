@@ -264,5 +264,18 @@ describe('Base Leaflet e Configuração de Tiles', () => {
       expect(html).toContain('role="region"');
       expect(html).toContain(styles.mapContainer);
     });
+
+    it('deve renderizar o seletor acessível Mapa/Satélite dentro do mapa com OpenStreetMap ativo por padrão', async () => {
+      const { renderToString } = await import('react-dom/server');
+      const html = renderToString(React.createElement(LeafletMap));
+
+      expect(html).toContain('role="group"');
+      expect(html).toContain('aria-label="Camada base do mapa"');
+      expect(html).toContain('data-testid="map-layer-switcher"');
+      expect(html).toContain('data-testid="map-layer-option-osm"');
+      expect(html).toContain('data-testid="map-layer-option-satellite"');
+      expect(html).toContain('aria-pressed="true"');
+      expect(html).toContain('aria-pressed="false"');
+    });
   });
 });
