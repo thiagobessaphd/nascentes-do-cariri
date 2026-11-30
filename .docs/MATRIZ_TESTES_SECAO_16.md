@@ -327,6 +327,31 @@ A matriz estabelece para cada requisito:
     - Interceptação reativa em `painel.client.ts` (`401`/`403`) e `importacoes.client.ts` (`401` e `403 FORBIDDEN_INACTIVE_USER`, preservando `403 IMPORTACAO_OWNERSHIP_FORBIDDEN` sem deslogar).
     - Botão `Sair` ativo com clique direto (`"Saindo..."` sem spinner nem `opacity: 0.55`), alerta persistente `role="alert"` abaixo do header em falha de rede/`5xx`, cortina opaca anti-BFCache (`pageshow` `event.persisted`), revalidação com throttle de `15s` em `visibilitychange`/`focus` (ignorando falhas transitórias) e `AdminToast` acessível no canto superior esquerdo (entrada/saída respeitando `prefers-reduced-motion`) para confirmações finais de login e logout, preservando banner persistente para `?motivo=sessao_expirada`.
 
+### 3.18. Alternância Opcional para Camada Satélite (`Esri World Imagery`), Contraste e Responsividade (`RF08` / `PR Extra`)
+* **Arquivos:**
+  - `src/tests/unit/mapa/map-layers.test.ts`
+  - `src/tests/unit/mapa/leaflet-base.test.ts`
+  - `src/tests/unit/mapa/leaflet-lifecycle.test.ts`
+  - `src/tests/unit/mapa/map-markers.test.ts`
+  - `src/tests/unit/mapa/viewport-responsive.test.ts`
+  - `src/tests/unit/config/map.test.ts`
+  - `src/tests/unit/config/env.test.ts`
+  - `src/tests/unit/security/security-headers.test.ts`
+  - `src/tests/unit/security/iframe-integration.test.ts`
+  - `src/tests/unit/security/framing-headers.test.ts`
+* **Regras Verificadas:**
+  - **Configuração Isolada, Segurança HTTPS e Prefixo `NEXT_PUBLIC_MAP_SATELLITE_*` (`src/config/map.ts` / `src/config/env.ts`):**
+    - Validação isolada (`satelliteConfigSchema`) garantindo que variáveis ausentes, vazias ou malformadas do modo satélite apliquem fallback apenas em `mapConfig.satellite`, sem invalidar uma configuração válida do OpenStreetMap.
+    - Parsing booleano estrito (`'true'|'1'` vs `'false'|'0'`, sem `z.coerce.boolean()`), exigência de `https://` na URL de tiles de satélite, validação de `maxNativeZoom <= maxZoom` (`17 <= 19` padrão Esri World Imagery) e aderência ao guardrail `/^NEXT_PUBLIC_(TILE_|MAP_)/` no `.env.example`.
+  - **Camada Padrão OpenStreetMap, Troca Simétrica e Ciclo de Vida Leaflet (`map-layers.ts` / `LeafletMap.tsx`):**
+    - Manutenção estrita do OpenStreetMap como camada base inicial em `/mapa` (`DEFAULT_BASE_LAYER_ID = 'osm'`) e sanitização defensiva de estado (`sanitizeBaseLayerId`).
+    - Troca limpa via `swapLeafletBaseLayer`: remoção simétrica de handlers (`tileerror`/`tileload`) e da camada anterior, atualização de `maxZoom`, adição da nova camada com `maxNativeZoom` (evitando tiles placeholder em áreas rurais do Cariri) e chamada `bringToBack()`, preservando instância única `L.map`, zoom, centro, filtros, clusters e popup aberto.
+    - Ordem estável de hooks/effects e desmontagem StrictMode-safe no cleanup (`leaflet-lifecycle.test.ts`).
+  - **Seletor `<MapLayerSwitcher />`, Acessibilidade, Contraste e Responsividade (`CT-FE-07`):**
+    - Controle semântico (`role="group"`, botões nativos `type="button"` **Mapa** e **Satélite**, `aria-pressed`), isolamento de eventos sobre o canvas Leaflet sem bloquear ativação por teclado e área de toque expandida (`44px` no mobile via `::after`) sem spinners CSS e com suporte a `prefers-reduced-motion`.
+    - Alinhamento vertical dos controles `+/-` com `MapFilters` e posicionamento do seletor logo abaixo dos controles/filtros em desktop (`> 900px`), tablet (`641px–900px`), mobile (`<= 640px`) e `iframe` estreito (`<= 380px`), preservando folga da escala e atribuição multi-linha da Esri.
+    - Contraste WCAG AA reforçado sobre imagem aérea (atribuição `0.95` + links `#0369a1` + `:focus-visible`, escala com `border: 2px solid #334155; border-top: none`, sombra nos pins e borda branca + `tabular-nums` nos clusters) sem alterar constantes/SVG travados por `map-markers.test.ts`, mantendo intacta a política `frame-ancestors` de `/mapa`.
+
 ---
 
 ## 4. Scripts Automatizados
