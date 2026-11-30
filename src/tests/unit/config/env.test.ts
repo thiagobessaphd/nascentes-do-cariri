@@ -68,4 +68,41 @@ describe('Validação de Variáveis de Ambiente (env.ts)', () => {
     expect(env.NEXT_PUBLIC_MAP_DEFAULT_LAT).toBe(-8.123);
     expect(env.MAX_UPLOAD_SIZE_BYTES).toBe(10000);
   });
+
+  it('deve aplicar defaults seguros para variáveis opcionais de satélite e respeitar NEXT_PUBLIC_MAP_SATELLITE_ENABLED=false', async () => {
+    validEnvSetup();
+    delete process.env.NEXT_PUBLIC_MAP_SATELLITE_ENABLED;
+    delete process.env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL;
+    delete process.env.NEXT_PUBLIC_MAP_SATELLITE_ATTRIBUTION;
+    delete process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_NATIVE_ZOOM;
+    delete process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_ZOOM;
+
+    const { env } = await import('../../../config/env');
+    expect(env.NEXT_PUBLIC_MAP_SATELLITE_ENABLED).toBe(true);
+    expect(env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL).toMatch(/^https:\/\//);
+    expect(env.NEXT_PUBLIC_MAP_SATELLITE_MAX_NATIVE_ZOOM).toBe(17);
+    expect(env.NEXT_PUBLIC_MAP_SATELLITE_MAX_ZOOM).toBe(19);
+
+    vi.resetModules();
+    validEnvSetup();
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_ENABLED = 'false';
+
+    const disabledMod = await import('../../../config/env');
+    expect(disabledMod.env.NEXT_PUBLIC_MAP_SATELLITE_ENABLED).toBe(false);
+  });
+
+  it('deve rejeitar URL de satélite sem HTTPS ou maxNativeZoom maior que maxZoom', async () => {
+    validEnvSetup();
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL = 'http://tiles.exemplo.org/{z}/{y}/{x}.jpg';
+
+    await expect(import('../../../config/env')).rejects.toThrow(/Variáveis de ambiente inválidas/);
+
+    vi.resetModules();
+    validEnvSetup();
+    delete process.env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL;
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_NATIVE_ZOOM = '20';
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_ZOOM = '18';
+
+    await expect(import('../../../config/env')).rejects.toThrow(/Variáveis de ambiente inválidas/);
+  });
 });

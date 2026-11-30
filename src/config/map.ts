@@ -10,6 +10,43 @@ export const DEFAULT_CARIRI_BOUNDS = [
   [CARIRI_BOUNDS.MAX_LAT, CARIRI_BOUNDS.MAX_LNG],
 ] as const;
 
+const DEFAULT_SATELLITE_TILE_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const DEFAULT_SATELLITE_ATTRIBUTION =
+  "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, GIS User Community";
+
+function normalizeOptionalEnvString(rawValue: string | undefined): string | undefined {
+  if (rawValue === undefined) {
+    return undefined;
+  }
+  const trimmed = rawValue.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function parseOptionalEnvNumber(rawValue: string | undefined): number | undefined {
+  const normalized = normalizeOptionalEnvString(rawValue);
+  if (normalized === undefined) {
+    return undefined;
+  }
+  return Number(normalized);
+}
+
+function parseOptionalStrictBoolean(
+  rawValue: string | undefined
+): boolean | string | undefined {
+  const normalized = normalizeOptionalEnvString(rawValue)?.toLowerCase();
+  if (normalized === undefined) {
+    return undefined;
+  }
+  if (normalized === "true" || normalized === "1") {
+    return true;
+  }
+  if (normalized === "false" || normalized === "0") {
+    return false;
+  }
+  return normalized;
+}
+
 const clientMapSchema = z.object({
   tileUrl: z.string().url().default("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"),
   attribution: z
@@ -26,11 +63,40 @@ const clientMapSchema = z.object({
     message: "minZoom deve ser menor ou igual a maxZoom",
   });
 
-export type MapConfig = z.infer<typeof clientMapSchema> & {
-  readonly caririBounds: typeof DEFAULT_CARIRI_BOUNDS;
+const satelliteConfigSchema = z
+  .object({
+    enabled: z.boolean().default(true),
+    tileUrl: z
+      .string()
+      .url()
+      .refine((url) => url.startsWith("https://"), {
+        message: "A URL do servidor de satélite deve utilizar HTTPS",
+      })
+      .default(DEFAULT_SATELLITE_TILE_URL),
+    attribution: z.string().min(1).default(DEFAULT_SATELLITE_ATTRIBUTION),
+    maxNativeZoom: z.number().int().min(1).max(22).default(17),
+    maxZoom: z.number().int().min(1).max(22).default(19),
+  })
+  .refine((data) => data.maxNativeZoom <= data.maxZoom, {
+    message: "maxNativeZoom do satélite deve ser menor ou igual a maxZoom",
+  });
+
+export type SatelliteMapConfig = z.infer<typeof satelliteConfigSchema>;
+
+export const DEFAULT_SATELLITE_CONFIG: SatelliteMapConfig = {
+  enabled: true,
+  tileUrl: DEFAULT_SATELLITE_TILE_URL,
+  attribution: DEFAULT_SATELLITE_ATTRIBUTION,
+  maxNativeZoom: 17,
+  maxZoom: 19,
 };
 
-const DEFAULT_MAP_CONFIG: MapConfig = {
+export type MapConfig = z.infer<typeof clientMapSchema> & {
+  readonly caririBounds: typeof DEFAULT_CARIRI_BOUNDS;
+  readonly satellite: SatelliteMapConfig;
+};
+
+const DEFAULT_BASE_MAP_CONFIG: z.infer<typeof clientMapSchema> = {
   tileUrl: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
   attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
   minZoom: 6,
@@ -38,22 +104,33 @@ const DEFAULT_MAP_CONFIG: MapConfig = {
   defaultLat: -7.23456789,
   defaultLng: -39.12345678,
   defaultZoom: 10,
-  caririBounds: DEFAULT_CARIRI_BOUNDS,
 };
 
 const parsedConfig = clientMapSchema.safeParse({
-  tileUrl: process.env.NEXT_PUBLIC_TILE_URL,
-  attribution: process.env.NEXT_PUBLIC_TILE_ATTRIBUTION,
-  minZoom: process.env.NEXT_PUBLIC_TILE_MIN_ZOOM ? Number(process.env.NEXT_PUBLIC_TILE_MIN_ZOOM) : undefined,
-  maxZoom: process.env.NEXT_PUBLIC_TILE_MAX_ZOOM ? Number(process.env.NEXT_PUBLIC_TILE_MAX_ZOOM) : undefined,
-  defaultLat: process.env.NEXT_PUBLIC_MAP_DEFAULT_LAT ? Number(process.env.NEXT_PUBLIC_MAP_DEFAULT_LAT) : undefined,
-  defaultLng: process.env.NEXT_PUBLIC_MAP_DEFAULT_LNG ? Number(process.env.NEXT_PUBLIC_MAP_DEFAULT_LNG) : undefined,
-  defaultZoom: process.env.NEXT_PUBLIC_MAP_DEFAULT_ZOOM ? Number(process.env.NEXT_PUBLIC_MAP_DEFAULT_ZOOM) : undefined,
+  tileUrl: normalizeOptionalEnvString(process.env.NEXT_PUBLIC_TILE_URL),
+  attribution: normalizeOptionalEnvString(process.env.NEXT_PUBLIC_TILE_ATTRIBUTION),
+  minZoom: parseOptionalEnvNumber(process.env.NEXT_PUBLIC_TILE_MIN_ZOOM),
+  maxZoom: parseOptionalEnvNumber(process.env.NEXT_PUBLIC_TILE_MAX_ZOOM),
+  defaultLat: parseOptionalEnvNumber(process.env.NEXT_PUBLIC_MAP_DEFAULT_LAT),
+  defaultLng: parseOptionalEnvNumber(process.env.NEXT_PUBLIC_MAP_DEFAULT_LNG),
+  defaultZoom: parseOptionalEnvNumber(process.env.NEXT_PUBLIC_MAP_DEFAULT_ZOOM),
 });
 
-export const mapConfig: MapConfig = parsedConfig.success
-  ? {
-    ...parsedConfig.data,
-    caririBounds: DEFAULT_CARIRI_BOUNDS,
-  }
-  : DEFAULT_MAP_CONFIG;
+const parsedSatelliteConfig = satelliteConfigSchema.safeParse({
+  enabled: parseOptionalStrictBoolean(process.env.NEXT_PUBLIC_MAP_SATELLITE_ENABLED),
+  tileUrl: normalizeOptionalEnvString(process.env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL),
+  attribution: normalizeOptionalEnvString(process.env.NEXT_PUBLIC_MAP_SATELLITE_ATTRIBUTION),
+  maxNativeZoom: parseOptionalEnvNumber(process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_NATIVE_ZOOM),
+  maxZoom: parseOptionalEnvNumber(process.env.NEXT_PUBLIC_MAP_SATELLITE_MAX_ZOOM),
+});
+
+const resolvedBaseConfig = parsedConfig.success ? parsedConfig.data : DEFAULT_BASE_MAP_CONFIG;
+const resolvedSatelliteConfig = parsedSatelliteConfig.success
+  ? parsedSatelliteConfig.data
+  : DEFAULT_SATELLITE_CONFIG;
+
+export const mapConfig: MapConfig = {
+  ...resolvedBaseConfig,
+  caririBounds: DEFAULT_CARIRI_BOUNDS,
+  satellite: resolvedSatelliteConfig,
+};

@@ -1,0 +1,160 @@
+/**
+ * Nascentes do Cariri — Estilos do Seletor Acessível de Camada Base (MapLayerSwitcher)
+ * Controle segmentado flutuante ("Mapa" | "Satélite") com alto contraste WCAG AA,
+ * alvos de toque >= 44x44px e posicionamento responsivo livre de colisões.
+ */
+
+.switcher {
+  position: absolute;
+  top: 100px;
+  left: 12px;
+  z-index: 999;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(203, 213, 225, 0.95);
+  border-radius: 8px;
+  box-shadow:
+    0 4px 12px -2px rgba(15, 23, 42, 0.18),
+    0 2px 6px -2px rgba(15, 23, 42, 0.1);
+  pointer-events: auto;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.optionButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  min-width: 44px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.optionButton:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.optionButton:focus-visible {
+  outline: 2px solid #0b4f6c;
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.optionButtonActive {
+  background-color: #0b4f6c;
+  color: #ffffff;
+  border-color: #0b4f6c;
+  box-shadow: 0 1px 3px rgba(11, 79, 108, 0.35);
+}
+
+.optionButtonActive:hover {
+  background-color: #094159;
+  color: #ffffff;
+  border-color: #094159;
+}
+
+.optionIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.optionLabel {
+  line-height: 1;
+}
+
+/* ==========================================================================
+   Responsividade — Tablets (641px..900px)
+   Posiciona abaixo dos controles +/- e da barra de filtros (mesmo com quebra em 2 linhas)
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .switcher {
+    top: 146px;
+    left: 12px;
+  }
+}
+
+/* ==========================================================================
+   Responsividade — Mobile (<= 640px)
+   Posiciona logo abaixo dos filtros mobile e dos controles +/-
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  .switcher {
+    top: 114px;
+    left: 10px;
+  }
+
+  .optionButton {
+    min-height: 30px;
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 0.71875rem;
+  }
+
+  /* Expande a área de toque para 44px sem aumentar a altura visual do controle */
+  .optionButton::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    min-height: 44px;
+  }
+}
+
+/* ==========================================================================
+   Responsividade — Viewports Ultra-Compactos / iframe estreito (<= 380px)
+   ========================================================================== */
+
+@media (max-width: 380px) {
+  .switcher {
+    top: 114px;
+    left: 8px;
+  }
+
+  .optionButton {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 0.6875rem;
+  }
+}
+
+/* ==========================================================================
+   Acessibilidade — Redução de Movimento (prefers-reduced-motion)
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .switcher,
+  .optionButton {
+    transition: none !important;
+  }
+}

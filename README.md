@@ -141,9 +141,15 @@ O comando inicia o Next.js em <http://localhost:3000>. Quando o Prisma for adici
 | `AUTH_SECRET` | servidor | Assinatura/criptografia da autenticação |
 | `BLOB_READ_WRITE_TOKEN` | servidor | Escrita no store privado do Vercel Blob |
 | `MAX_UPLOAD_SIZE_BYTES` | servidor | Limite de arquivo aplicado pela aplicação |
-| `NEXT_PUBLIC_TILE_URL` | pública | Template da URL do serviço de tiles |
+| `NEXT_PUBLIC_TILE_URL` | pública | Template da URL do serviço de tiles (OpenStreetMap padrão) |
 | `NEXT_PUBLIC_TILE_ATTRIBUTION` | pública | Atribuição obrigatória do mapa-base |
+| `NEXT_PUBLIC_TILE_MIN_ZOOM` | pública | Zoom mínimo permitido no mapa (padrão: `6`) |
 | `NEXT_PUBLIC_TILE_MAX_ZOOM` | pública | Zoom máximo oferecido pelo provedor |
+| `NEXT_PUBLIC_MAP_SATELLITE_ENABLED` | pública | Habilita o seletor opcional `Mapa \| Satélite` em `/mapa` (`true` por padrão) |
+| `NEXT_PUBLIC_MAP_SATELLITE_TILE_URL` | pública | URL HTTPS do serviço de imagens de satélite (`Esri World Imagery` padrão, sem chave) |
+| `NEXT_PUBLIC_MAP_SATELLITE_ATTRIBUTION` | pública | Atribuição obrigatória do provedor de satélite |
+| `NEXT_PUBLIC_MAP_SATELLITE_MAX_NATIVE_ZOOM` | pública | Zoom nativo máximo do satélite antes do *upscale* (`17`) |
+| `NEXT_PUBLIC_MAP_SATELLITE_MAX_ZOOM` | pública | Zoom máximo no modo satélite (`19`; `<= MAX_ZOOM`) |
 | `NEXT_PUBLIC_MAP_DEFAULT_LAT` | pública | Latitude do centro inicial do mapa |
 | `NEXT_PUBLIC_MAP_DEFAULT_LNG` | pública | Longitude do centro inicial do mapa |
 | `NEXT_PUBLIC_MAP_DEFAULT_ZOOM` | pública | Nível de zoom inicial do mapa |
@@ -153,7 +159,7 @@ O comando inicia o Next.js em <http://localhost:3000>. Quando o Prisma for adici
 
 Variáveis `NEXT_PUBLIC_*` são incorporadas ao bundle durante o build da imagem. Ao alterá-las, execute novamente `docker compose up -d --build`.
 
-O endpoint público padrão do OpenStreetMap presente no exemplo serve apenas como configuração inicial de desenvolvimento. Antes da produção, deve ser escolhido um serviço de tiles com política, capacidade e disponibilidade compatíveis com o tráfego esperado.
+O endpoint público padrão do OpenStreetMap presente no exemplo serve apenas como configuração inicial de desenvolvimento (permanecendo sempre como camada padrão inicial do `/mapa`). A visualização opcional em modo **Satélite** utiliza `Esri World Imagery` via HTTPS sem necessidade de chave ou credencial, com atribuição oficial permanente e *upscale* automático acima de `NEXT_PUBLIC_MAP_SATELLITE_MAX_NATIVE_ZOOM`. Antes da produção em larga escala, recomenda-se revisar a política de uso e SLA dos provedores de tiles adotados.
 
 ### Rotação de Segredos (`AUTH_SECRET`)
 
