@@ -70,6 +70,32 @@ function normalizeOrigin(rawOrigin: string): string | null {
   }
 }
 
+function parseForwardedPort(rawPortHeader: string | null): string | null {
+  const candidate = rawPortHeader?.split(',')[0]?.trim();
+  if (!candidate || !/^\d{1,5}$/.test(candidate)) {
+    return null;
+  }
+
+  const parsedPort = Number(candidate);
+  if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
+    return null;
+  }
+
+  return String(parsedPort);
+}
+
+function hostHasExplicitPort(hostValue: string): boolean {
+  if (hostValue.startsWith('[')) {
+    const closingBracketIndex = hostValue.indexOf(']');
+    if (closingBracketIndex === -1) {
+      return false;
+    }
+    return /^:\d{1,5}$/.test(hostValue.slice(closingBracketIndex + 1));
+  }
+
+  return /^[^:]+:\d{1,5}$/.test(hostValue);
+}
+
 function resolveExpectedRequestOrigins(request: NextRequest): Set<string> {
   const origins = new Set<string>();
 
@@ -78,10 +104,12 @@ function resolveExpectedRequestOrigins(request: NextRequest): Set<string> {
     origins.add(requestUrlOrigin);
   }
 
-  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-  const host = forwardedHost || request.headers.get('host')?.trim();
+  const hostCandidates = [
+    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim(),
+    request.headers.get('host')?.trim(),
+  ].filter((value): value is string => Boolean(value));
 
-  if (host) {
+  if (hostCandidates.length > 0) {
     const forwardedProto = request.headers
       .get('x-forwarded-proto')
       ?.split(',')[0]
@@ -100,9 +128,21 @@ function resolveExpectedRequestOrigins(request: NextRequest): Set<string> {
         ? forwardedProto
         : fallbackProto;
 
-    const headerOrigin = normalizeOrigin(`${proto}://${host}`);
-    if (headerOrigin) {
-      origins.add(headerOrigin);
+    const forwardedPort = parseForwardedPort(request.headers.get('x-forwarded-port'));
+
+    for (const host of hostCandidates) {
+      const headerOrigin = normalizeOrigin(`${proto}://${host}`);
+      if (headerOrigin) {
+        origins.add(headerOrigin);
+      }
+
+      // Fallback para proxies reversos que enviam Host/X-Forwarded-Host sem porta junto com X-Forwarded-Port
+      if (!hostHasExplicitPort(host) && forwardedPort) {
+        const originWithForwardedPort = normalizeOrigin(`${proto}://${host}:${forwardedPort}`);
+        if (originWithForwardedPort) {
+          origins.add(originWithForwardedPort);
+        }
+      }
     }
   }
 
