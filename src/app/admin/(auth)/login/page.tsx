@@ -77,7 +77,8 @@ export default async function AdminLoginPage({
           <p className={styles.heroProjectTitle}>Projeto <br />Nascentes do Cariri</p>
           <div className={styles.heroAccentBar} aria-hidden="true" />
           <p className={styles.heroDescription}>
-            Conhecer as nascentes é o primeiro passo para protegê-las.
+            Conhecer as nascentes é o primeiro passo para{' '}
+            <span className={styles.heroDescriptionWord}>protegê-las.</span>
           </p>
         </div>
       </aside>
