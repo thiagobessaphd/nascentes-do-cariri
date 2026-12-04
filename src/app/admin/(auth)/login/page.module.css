@@ -103,6 +103,10 @@
   max-width: 42ch;
 }
 
+.heroDescriptionWord {
+  white-space: nowrap;
+}
+
 /* Metade Direita: Área de Autenticação */
 .authPane {
   min-height: 100vh;
