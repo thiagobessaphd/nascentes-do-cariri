@@ -165,14 +165,15 @@ describe('CT-FE-02 — Suíte de Tooltip no Mouseover (src/components/map/map-po
         const flow = el.querySelector<MockDomElement>('.nascente-tooltip-flow');
 
         // Assert
-        expect(flow?.textContent).toBe('Vazão: 12,35 m³/s (12.345,60 L/s)');
+        expect(flow?.textContent).toBe('Vazão: 12,346 m³/s (12.345,60 L/s)');
       });
 
-      it('deve exibir exemplos da issue e vazão pequena (< 0,01 m³/s) sem arredondar para 0,00', () => {
+      it('deve exibir exemplos da issue e vazões de 3 casas (0,013 e 0,002) sem arredondar', () => {
         const exemplos: Array<[number, string]> = [
           [2.75, 'Vazão: 2,75 m³/s (2.750,00 L/s)'],
           [120, 'Vazão: 120,00 m³/s (120.000,00 L/s)'],
           [0.12, 'Vazão: 0,12 m³/s (120,00 L/s)'],
+          [0.013, 'Vazão: 0,013 m³/s (13,00 L/s)'],
           [0.002, 'Vazão: 0,002 m³/s (2,00 L/s)'],
         ];
 

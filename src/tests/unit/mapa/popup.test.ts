@@ -64,11 +64,12 @@ describe('CT-FE-03 — Suíte de Popup e Interações Acessíveis (src/component
       });
 
       it('deve realizar a conversão para L/s a partir do valor original antes do arredondamento', () => {
-        expect(formatVazao(12.3456)).toBe('12,35 m³/s (12.345,60 L/s)');
-        expect(formatVazao(0.0049)).toBe('0,0049 m³/s (4,90 L/s)');
+        expect(formatVazao(12.3456)).toBe('12,346 m³/s (12.345,60 L/s)');
+        expect(formatVazao(0.0049)).toBe('0,005 m³/s (4,90 L/s)');
       });
 
-      it('deve expandir para 3+ casas decimais em vazões pequenas (< 0,01 m³/s) evitando exibir 0,00', () => {
+      it('deve preservar 3 casas decimais padrão e expandir até 6 em vazões muito pequenas (< 0,001 m³/s)', () => {
+        expect(formatVazao(0.013)).toBe('0,013 m³/s (13,00 L/s)');
         expect(formatVazao(0.002)).toBe('0,002 m³/s (2,00 L/s)');
         expect(formatVazao(0.003)).toBe('0,003 m³/s (3,00 L/s)');
         expect(formatVazao(0.0005)).toBe('0,0005 m³/s (0,50 L/s)');
@@ -209,13 +210,23 @@ describe('CT-FE-03 — Suíte de Popup e Interações Acessíveis (src/component
     it('deve exibir vazão pequena e zero corretamente em m³/s e L/s no popup', () => {
       const nascentePequena: NascentePublicDto = {
         ...mockNascenteValida,
-        vazao_media: 0.002,
+        vazao_media: 0.013,
       };
       const elPequena = createNascentePopupElement(nascentePequena) as unknown as MockDomElement;
       const valPequena = elPequena
         .querySelector<MockDomElement>('.nascente-popup-row--flow')
         ?.querySelector<MockDomElement>('.nascente-popup-value');
-      expect(valPequena?.textContent).toBe('0,002 m³/s (2,00 L/s)');
+      expect(valPequena?.textContent).toBe('0,013 m³/s (13,00 L/s)');
+
+      const nascenteMuitoPequena: NascentePublicDto = {
+        ...mockNascenteValida,
+        vazao_media: 0.002,
+      };
+      const elMuitoPequena = createNascentePopupElement(nascenteMuitoPequena) as unknown as MockDomElement;
+      const valMuitoPequena = elMuitoPequena
+        .querySelector<MockDomElement>('.nascente-popup-row--flow')
+        ?.querySelector<MockDomElement>('.nascente-popup-value');
+      expect(valMuitoPequena?.textContent).toBe('0,002 m³/s (2,00 L/s)');
 
       const nascenteZero: NascentePublicDto = {
         ...mockNascenteValida,
