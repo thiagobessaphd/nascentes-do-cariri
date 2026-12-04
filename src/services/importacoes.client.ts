@@ -28,6 +28,7 @@ import {
   IMPORT_ERROR_CODES,
   MAX_HISTORY_PAGE_SIZE,
   MAX_UPLOAD_SIZE_BYTES_CLIENT,
+  MAX_UPLOAD_SIZE_MB_LABEL,
   UNIDADE_VAZAO_PADRAO,
 } from '@/modules/importacoes/importacoes.contracts';
 import {
@@ -599,7 +600,7 @@ const EXTRA_UPLOAD_ERROR_CODE_MAP: Readonly<Record<string, string>> = {
   INVALID_FLOW_RATE: 'Vazão média numérica inválida',
   NEGATIVE_FLOW_RATE: 'Vazão média negativa não permitida',
   INVALID_FILENAME: 'Extensão de arquivo não permitida (exige .txt)',
-  FILE_TOO_LARGE: 'Arquivo excede o limite máximo permitido (5 MB)',
+  FILE_TOO_LARGE: `Arquivo excede o limite máximo permitido (${MAX_UPLOAD_SIZE_MB_LABEL} MB)`,
   BINARY_FILE_NOT_ALLOWED: 'Arquivo binário ou corrompido não permitido',
 };
 
@@ -871,7 +872,7 @@ function resolveHttpStatusFallback(
   }
   if (status === 413) {
     return {
-      message: 'O arquivo enviado excede o limite máximo permitido (5 MB).',
+      message: `O arquivo enviado excede o limite máximo permitido (${MAX_UPLOAD_SIZE_MB_LABEL} MB).`,
       code: 'FILE_TOO_LARGE',
     };
   }
@@ -1111,7 +1112,7 @@ export async function uploadAndValidateTxt(
 
   if (file.size > MAX_UPLOAD_SIZE_BYTES_CLIENT) {
     throw new ImportacaoClientError(
-      'O arquivo selecionado excede o limite máximo permitido (5 MB).',
+      `O arquivo selecionado excede o limite máximo permitido (${MAX_UPLOAD_SIZE_MB_LABEL} MB).`,
       {
         statusCode: 413,
         code: 'FILE_TOO_LARGE',

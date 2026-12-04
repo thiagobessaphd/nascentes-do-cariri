@@ -34,6 +34,12 @@ export function createStorageDriver(type: StorageDriverType = 'auto'): StorageDr
   }
 
   // Modo 'auto':
+  if (process.env.VERCEL && env.NODE_ENV !== 'test' && !env.BLOB_READ_WRITE_TOKEN) {
+    throw new StorageDriverNotConfiguredError(
+      'VercelBlobStorageDriver',
+      'Configure o armazenamento privado do ambiente antes de publicar na Vercel.'
+    );
+  }
   // Em testes automatizados ou quando não há token configurado, utiliza o MemoryStorageDriver
   if (env.NODE_ENV === 'test' || !env.BLOB_READ_WRITE_TOKEN) {
     return new MemoryStorageDriver();

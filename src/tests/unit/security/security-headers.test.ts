@@ -135,9 +135,9 @@ describe('Políticas Globais de Hardening de Headers e HSTS', () => {
           expect(cleanName).not.toBe(`NEXT_PUBLIC_${secret}`);
         }
 
-        // Se tem NEXT_PUBLIC_, deve ser estritamente configuração pública do mapa
+        // Somente mapa e limite numérico de upload são configurações públicas.
         if (cleanName.startsWith('NEXT_PUBLIC_')) {
-          expect(cleanName).toMatch(/^NEXT_PUBLIC_(TILE_|MAP_)/);
+          expect(cleanName).toMatch(/^NEXT_PUBLIC_(TILE_|MAP_|MAX_UPLOAD_SIZE_BYTES$)/);
         }
       }
     });
