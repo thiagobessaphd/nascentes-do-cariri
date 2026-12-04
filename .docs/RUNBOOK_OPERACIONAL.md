@@ -15,14 +15,20 @@ A aplicação opera em modelo full-stack no **Next.js**, projetada primariamente
            │
            ▼
 [Next.js App Router (Serverless)] ──► [Vercel Blob Store Privado (Arquivos TXT)]
-           │ Prisma (TCP 3306)
+           │ Prisma (TLS / TCP 4000)
            ▼
-[Serviço MySQL 8.4 Externo (com Connection Pooling)]
+[TiDB Cloud — MySQL compatível (TLS e pool limitado)]
 ```
 
 ### 1.2 Segregação de Ambientes
 
-### Configuração Vercel / TiDB — issue #101
+| Ambiente | Plataforma | Banco de Dados | Vercel Blob | Finalidade |
+| :--- | :--- | :--- | :--- | :--- |
+| **Development** | Local / Docker Compose (`localhost:8080`) | MySQL local container (`3306`) | Mock local ou store isolado de dev | Desenvolvimento ativo e testes unitários/integrados. |
+| **Preview** | Vercel (`develop` e branches de PR) | Branch TiDB isolada | Store privado de homologação | Validação de homologação e PRs. **Nunca conectar ao banco ou blob de produção.** |
+| **Production** | Vercel Production (`main`) | TiDB Cloud com pool limitado e TLS | Store de produção privado | URL configurada: `nascentes-do-cariri.vercel.app`; domínio próprio adicional depende de DNS e validação. |
+
+### 1.3 Configuração Vercel / TiDB — issue #101
 
 Workspace: `thiagobessaphds-projects`. Projeto: `nascentes-do-cariri`.
 
@@ -44,7 +50,7 @@ Configurar `TIDB_PRODUCTION_IDENTITY_SHA256` em Preview com a impressão SHA-256
 
 `npm run build:vercel` verifica o ambiente, compila e só então obtém um `GET_LOCK` no banco do ambiente para executar `prisma migrate deploy` e o seed, antes da ativação do deployment. A trava cobre migrações e provisionamento do administrador, evitando concorrência entre builds no mesmo banco. Não desativar a trava interna do Prisma. Se uma etapa falhar, o deployment falha e a versão publicada anteriormente permanece ativa. Usar migrações compatíveis com a versão anterior (expand/contract).
 
-O limite de upload configurado na Vercel é 4 MiB para reservar espaço ao formulário multipart. O driver usa `put` e `get` privados da SDK `@vercel/blob`; a aplicação hospedada falha se não houver token, sem fallback para memória. O Docker local continua aceitando a configuração local existente.
+`MAX_UPLOAD_SIZE_BYTES` e `NEXT_PUBLIC_MAX_UPLOAD_SIZE_BYTES` devem ter o mesmo valor. O limite de upload configurado na Vercel é 4 MiB para reservar espaço ao formulário multipart. O driver usa `put` e `get` privados da SDK `@vercel/blob`; a aplicação hospedada falha se não houver token, sem fallback para memória. O Docker local continua aceitando a configuração local existente.
 
 Antes de concluir a issue, validar em cada URL: `/api/health`, mapa/filtros/popup/satélite, headers de incorporação institucional em `/mapa`, login/logout HTTPS, importação/validação/confirmação/histórico e recuperação do TXT após um novo deployment. Registrar o SHA publicado e o resultado de cada teste. Comparar a identidade dos bancos e os IDs dos stores; diferenças de domínio sozinhas não demonstram isolamento. Também testar um merge real por branch: deploy manual não comprova a automação.
 
@@ -52,11 +58,7 @@ Para rollback da aplicação, selecionar um deployment Production anterior já v
 
 Backup operacional deve incluir exportação consistente do banco TiDB e cópia autenticada de todos os blobs privados, preservando pathname, conteúdo e SHA-256 dos registros de importação. Guardar credenciais fora dos arquivos de backup e armazenar as cópias criptografadas com acesso restrito. Branching e deployments antigos não substituem backups. Os objetivos de RPO, retenção e RTO descritos abaixo são metas; não significam que um agendamento, monitoramento externo ou ensaio de recuperação já foi implantado. Até configurar e testar isso, registrar como pendência operacional. Conferir logs de erro da Vercel e disponibilidade de `/api/health` após cada publicação.
 
-| Ambiente | Plataforma | Banco de Dados | Vercel Blob | Finalidade |
-| :--- | :--- | :--- | :--- | :--- |
-| **Development** | Local / Docker Compose (`localhost:8080`) | MySQL local container (`3306`) | Mock local ou store isolado de dev | Desenvolvimento ativo e testes unitários/integrados. |
-| **Preview** | Vercel Preview Deployments (gerado por Pull Request) | MySQL de staging/homologação dedicado | Store de staging isolado | Validação funcional de PRs. **Nunca conectar ao banco ou blob de produção.** |
-| **Production** | Vercel Production (`main`) | MySQL 8.4 externo com pooling e TLS | Store de produção privado | Produção atendendo a `nascentesdocariri.bessapontes.com.br`. |
+
 
 ---
 

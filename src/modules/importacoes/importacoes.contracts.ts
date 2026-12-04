@@ -13,7 +13,12 @@ export { UNIDADE_VAZAO_PADRAO, type UnidadeVazao };
 /**
  * Limite máximo padrão de arquivo TXT no cliente (5 MB), espelhando o padrão do servidor.
  */
-export const MAX_UPLOAD_SIZE_BYTES_CLIENT = 5 * 1024 * 1024;
+const configuredUploadSize = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_SIZE_BYTES);
+export const MAX_UPLOAD_SIZE_BYTES_CLIENT = Number.isFinite(configuredUploadSize) && configuredUploadSize > 0
+  ? Math.floor(configuredUploadSize)
+  : 5 * 1024 * 1024;
+export const MAX_UPLOAD_SIZE_MB_LABEL = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+  .format(MAX_UPLOAD_SIZE_BYTES_CLIENT / (1024 * 1024));
 
 /**
  * Separador oficial de colunas do arquivo TXT.

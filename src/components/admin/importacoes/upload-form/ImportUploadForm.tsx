@@ -16,7 +16,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
-import { MAX_UPLOAD_SIZE_BYTES_CLIENT } from '@/modules/importacoes/importacoes.contracts';
+import { MAX_UPLOAD_SIZE_BYTES_CLIENT, MAX_UPLOAD_SIZE_MB_LABEL } from '@/modules/importacoes/importacoes.contracts';
 import { formatFileSizeBytes } from '@/services/importacoes.client';
 import styles from './ImportUploadForm.module.css';
 
@@ -83,7 +83,7 @@ export default function ImportUploadForm({
     }
 
     if (file.size > MAX_UPLOAD_SIZE_BYTES_CLIENT) {
-      setLocalError('O arquivo excede o limite máximo permitido de 5 MB.');
+      setLocalError(`O arquivo excede o limite máximo permitido de ${MAX_UPLOAD_SIZE_MB_LABEL} MB.`);
       setSelectedFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -211,7 +211,7 @@ export default function ImportUploadForm({
             <li className={styles.badge}>Extensão .txt</li>
             <li className={styles.badge}>Codificação UTF-8</li>
             <li className={styles.badge}>Separador ponto e vírgula (;)</li>
-            <li className={styles.badge}>Limite 5 MB</li>
+            <li className={styles.badge}>Limite {MAX_UPLOAD_SIZE_MB_LABEL} MB</li>
             <li className={styles.badge}>Decimais com ponto (.)</li>
           </ul>
         </div>
@@ -423,7 +423,7 @@ export default function ImportUploadForm({
                   Arraste o arquivo .txt homologado aqui ou <span className={styles.dropzoneBrowse}>clique para selecionar</span>
                 </span>
                 <p className={styles.dropzoneHelp}>
-                  Validação imediata de extensão e volume • Máximo de 5 MB por submissão
+                  Validação imediata de extensão e volume • Máximo de {MAX_UPLOAD_SIZE_MB_LABEL} MB por submissão
                 </p>
               </>
             )}
