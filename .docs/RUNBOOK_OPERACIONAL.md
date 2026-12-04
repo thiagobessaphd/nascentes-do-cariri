@@ -15,9 +15,9 @@ A aplicação opera em modelo full-stack no **Next.js**, projetada primariamente
            │
            ▼
 [Next.js App Router (Serverless)] ──► [Vercel Blob Store Privado (Arquivos TXT)]
-           │ Prisma (TCP 3306)
+           │ Prisma (TLS / TCP 4000)
            ▼
-[Serviço MySQL 8.4 Externo (com Connection Pooling)]
+[TiDB Cloud — MySQL compatível (TLS e pool limitado)]
 ```
 
 ### 1.2 Segregação de Ambientes
@@ -25,8 +25,40 @@ A aplicação opera em modelo full-stack no **Next.js**, projetada primariamente
 | Ambiente | Plataforma | Banco de Dados | Vercel Blob | Finalidade |
 | :--- | :--- | :--- | :--- | :--- |
 | **Development** | Local / Docker Compose (`localhost:8080`) | MySQL local container (`3306`) | Mock local ou store isolado de dev | Desenvolvimento ativo e testes unitários/integrados. |
-| **Preview** | Vercel Preview Deployments (gerado por Pull Request) | MySQL de staging/homologação dedicado | Store de staging isolado | Validação funcional de PRs. **Nunca conectar ao banco ou blob de produção.** |
-| **Production** | Vercel Production (`main`) | MySQL 8.4 externo com pooling e TLS | Store de produção privado | Produção atendendo a `nascentesdocariri.bessapontes.com.br`. |
+| **Preview** | Vercel (`develop` e branches de PR) | Banco TiDB isolado | Store privado de homologação | Validação de homologação e PRs. **Nunca conectar ao banco ou blob de produção.** |
+| **Production** | Vercel Production (`main`) | TiDB Cloud com pool limitado e TLS | Store de produção privado | URL configurada: `nascentes-do-cariri.vercel.app`; domínio próprio adicional depende de DNS e validação. |
+
+### 1.3 Configuração Vercel / TiDB — issue #101
+
+Workspace: `thiagobessaphds-projects`. Projeto: `nascentes-do-cariri`.
+
+| Publicação | Branch | URL estável | Banco | Arquivos TXT |
+| --- | --- | --- | --- | --- |
+| Produção | `main` | `https://nascentes-do-cariri.vercel.app` | `nascentes_prod`, usuário exclusivo com acesso restrito a este banco | `nascentes-do-cariri-prod`, privado, somente Production |
+| Homologação | `develop` | `https://nascentes-do-cariri-dev.vercel.app` | `nascentes_dev`, usuário exclusivo com acesso restrito a este banco | `nascentes-do-cariri-dev`, privado, somente Preview |
+| PRs internos | Branch do PR | URL de Preview gerada pela Vercel | `nascentes_dev`, compartilhado com homologação | Store de homologação; nunca o store de produção |
+
+Os endereços acima são os domínios configurados; sua existência não comprova que houve um deploy saudável. Verificar `/api/health` e os fluxos abaixo após a publicação. Não usar as antigas referências de domínio como evidência de DNS já configurado.
+
+O projeto utiliza Node.js 22, `npm ci` e geração do Prisma Client em `postinstall`. O comando de build da Vercel é `npm run build:vercel`, definido em `vercel.json`. A integração nativa publica atualizações de `main` como Production e das demais branches como Preview. A aprovação dos PRs continua no GitHub; `.github/workflows/ci.yml` executa lint, tipos, testes com MySQL descartável, build e audit, sem credenciais de produção.
+
+Produção e homologação utilizam **dois bancos fixos no mesmo cluster TiDB**, com usuários SQL diferentes e permissões concedidas somente sobre o banco correspondente. O ambiente Preview, incluindo `develop` e PRs internos, usa `nascentes_dev`; Production usa `nascentes_prod`. Essa configuração não depende de Branching automático. As credenciais de cada ambiente são configuradas na Vercel. O código resolve `DATABASE_URL` a partir das cinco variáveis `TIDB_*`, dando preferência às credenciais do ambiente sobre URLs globais antigas. A conexão exige TLS e limita o pool a cinco conexões por instância da aplicação. `DATABASE_URL` continua sendo aceito em Docker e testes locais. Nenhum segredo deve ser prefixado com `NEXT_PUBLIC_`.
+
+Configurar `TIDB_PRODUCTION_IDENTITY_SHA256` em Preview com a impressão SHA-256 não secreta de `[TIDB_HOST,TIDB_PORT,TIDB_USER,TIDB_DATABASE]` de produção. Preview falha se receber a identidade de produção, se essa impressão estiver ausente ou se as credenciais TiDB estiverem incompletas. Assim, uma configuração incorreta de Preview não resulta em migração no banco principal. Os grants SQL também impedem acesso cruzado entre os bancos. Após trocar a conta ou instância principal, atualizar a impressão antes de reativar os Previews.
+
+`AUTH_SECRET`, `ADMIN_PASSWORD` e `BLOB_READ_WRITE_TOKEN` devem ter valores independentes em Production e Preview. Os tokens Blob são criados pela conexão do store ao ambiente, com acesso privado. O administrador inicial de homologação usa e-mail diferente do administrador de produção. A execução idempotente do seed não altera a senha de usuários existentes.
+
+`npm run build:vercel` verifica o ambiente, compila e só então obtém um `GET_LOCK` no banco do ambiente para executar `prisma migrate deploy` e o seed, antes da ativação do deployment. A trava cobre migrações e provisionamento do administrador, evitando concorrência entre builds no mesmo banco. Não desativar a trava interna do Prisma. Se uma etapa falhar, o deployment falha e a versão publicada anteriormente permanece ativa. Usar migrações compatíveis com a versão anterior (expand/contract).
+
+`MAX_UPLOAD_SIZE_BYTES` e `NEXT_PUBLIC_MAX_UPLOAD_SIZE_BYTES` devem ter o mesmo valor. O limite de upload configurado na Vercel é 4 MiB para reservar espaço ao formulário multipart. O driver usa `put` e `get` privados da SDK `@vercel/blob`; a aplicação hospedada falha se não houver token, sem fallback para memória. O Docker local continua aceitando a configuração local existente.
+
+Antes de concluir a issue, validar em cada URL: `/api/health`, mapa/filtros/popup/satélite, headers de incorporação institucional em `/mapa`, login/logout HTTPS, importação/validação/confirmação/histórico e recuperação do TXT após um novo deployment. Registrar o SHA publicado e o resultado de cada teste. Comparar a identidade dos bancos e os IDs dos stores; diferenças de domínio sozinhas não demonstram isolamento. Também testar um merge real por branch: deploy manual não comprova a automação.
+
+Para rollback da aplicação, selecionar um deployment Production anterior já validado e promover/restaurar esse mesmo build na Vercel; não promover Preview com credenciais de homologação. Após rollback, conferir se a atribuição automática de domínios continua habilitada. Migrações não têm reversão automática: preservar alterações aditivas ou recuperar banco e arquivos a partir de um ponto consistente, testando a restauração em ambiente isolado antes de substituir produção.
+
+Backup operacional deve incluir exportação consistente do banco TiDB e cópia autenticada de todos os blobs privados, preservando pathname, conteúdo e SHA-256 dos registros de importação. Guardar credenciais fora dos arquivos de backup e armazenar as cópias criptografadas com acesso restrito. Bancos separados e deployments antigos não substituem backups. Os objetivos de RPO, retenção e RTO descritos abaixo são metas; não significam que um agendamento, monitoramento externo ou ensaio de recuperação já foi implantado. Até configurar e testar isso, registrar como pendência operacional. Conferir logs de erro da Vercel e disponibilidade de `/api/health` após cada publicação.
+
+
 
 ---
 
@@ -113,7 +145,7 @@ A Vercel mantém deployments imutáveis anteriores prontos para restauração in
 
 *Via Vercel CLI:*
 ```bash
-vercel rollback [DEPLOYMENT_ID_ANTERIOR] --token=$VERCEL_TOKEN
+vercel rollback [DEPLOYMENT_ID_ANTERIOR]  # autenticação pela sessão da CLI ou VERCEL_TOKEN no ambiente
 ```
 
 ### 4.2 Rollback de Migrações do Banco de Dados (MySQL)
@@ -165,7 +197,9 @@ Os dados do sistema possuem dependência bidirecional estrita:
    Utilize script ou CLI da Vercel para sincronizar todos os blobs existentes no store privado para um bucket seguro de armazenamento a frio:
    ```bash
    # Exemplo conceitual de espelhamento dos blobs preservados
-   npx @vercel/blob download --token=$BLOB_READ_WRITE_TOKEN --output-dir="./backup_blobs_$(date +%Y%m%d)/"
+   # Usar a SDK oficial: list() para inventário e get(pathname, { access: 'private' })
+   # para cada arquivo, com BLOB_READ_WRITE_TOKEN vindo do ambiente.
+   # O manifesto deve registrar pathname, tamanho e SHA-256. Ver seção da issue #101.
    ```
 
 ---
@@ -201,7 +235,9 @@ Este procedimento deve ser ensaiado periodicamente em ambiente isolado (não pro
    *Exemplo conceitual de script de reidratação:*
    ```bash
    # Reidratar todos os blobs preservados no backup físico para o novo store privado
-   node scripts/rehydrate-blobs.mjs --dir="./backup_blobs_YYYYMMDD" --token=$BLOB_READ_WRITE_TOKEN
+   # Restaurar via put(pathname, conteudo, { access: 'private', addRandomSuffix: false })
+   # usando BLOB_READ_WRITE_TOKEN no ambiente e verificando o manifesto SHA-256.
+   # Não há um utilitário rehydrate-blobs.mjs fornecido neste repositório.
    ```
 
 5. **Passo 5: Validação Cruzada de Consistência (Banco vs Storage)**

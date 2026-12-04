@@ -1,12 +1,9 @@
 import "dotenv/config";
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient } from '@prisma/client';
+import { resolveDatabaseUrl } from './database-url';
 
-const databaseUrl = process.env.DATABASE_URL;
-
-if (!databaseUrl) {
-    throw new Error("A variável de ambiente DATABASE_URL não foi informada.");
-}
+const databaseUrl = resolveDatabaseUrl();
 
 const globalForPrisma = globalThis as unknown as {
     prisma: PrismaClient | undefined;
