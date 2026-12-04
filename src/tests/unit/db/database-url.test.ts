@@ -33,4 +33,14 @@ describe('Conexão TiDB por ambiente', () => {
     const url = new URL(resolveDatabaseUrl({ ...production, TIDB_USER: 'develop.root', VERCEL_ENV: 'preview', TIDB_PRODUCTION_IDENTITY_SHA256: databaseIdentity(production) }));
     expect(url.username).toBe('develop.root');
   });
+  it('bloqueia a URL principal quando a integração usa o modo Prisma', () => {
+    const url = resolveDatabaseUrl({ ...production, VERCEL_ENV: 'production' });
+    expect(() => resolveDatabaseUrl({ DATABASE_URL: url, VERCEL_ENV: 'preview', TIDB_PRODUCTION_IDENTITY_SHA256: databaseIdentity(production) })).toThrow('Preview bloqueado');
+  });
+  it('aplica TLS e isolamento à URL de uma branch no modo Prisma', () => {
+    const url = new URL(resolveDatabaseUrl({ DATABASE_URL: 'mysql://develop.root:password@example.tidbcloud.com:4000/nascentes?sslaccept=strict', VERCEL_ENV: 'preview', TIDB_PRODUCTION_IDENTITY_SHA256: databaseIdentity(production) }));
+    expect(url.searchParams.get('ssl')).toBe('true');
+    expect(url.searchParams.get('connectionLimit')).toBe('5');
+    expect(url.username).toBe('develop.root');
+  });
 });

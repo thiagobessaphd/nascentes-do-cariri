@@ -10,6 +10,15 @@ export function databaseIdentity(source: DatabaseEnvironment): string {
     .digest('hex');
 }
 
+function assertPreviewIsolation(source: DatabaseEnvironment, identity: string): void {
+  if (source.VERCEL_ENV && source.VERCEL_ENV !== 'production') {
+    const productionIdentity = source.TIDB_PRODUCTION_IDENTITY_SHA256;
+    if (!productionIdentity || identity === productionIdentity) {
+      throw new Error('Preview bloqueado: o TiDB deve fornecer credenciais isoladas de produção.');
+    }
+  }
+}
+
 /** Prefer branch credentials supplied by TiDB over a project-wide connection URL. */
 export function resolveDatabaseUrl(source: DatabaseEnvironment = process.env): string {
   if (TIDB_KEYS.some((key) => source[key])) {
@@ -17,12 +26,7 @@ export function resolveDatabaseUrl(source: DatabaseEnvironment = process.env): s
       throw new Error('Configuração TiDB incompleta. Confira as variáveis TIDB_* do ambiente.');
     }
 
-    if (source.VERCEL_ENV && source.VERCEL_ENV !== 'production') {
-      const productionIdentity = source.TIDB_PRODUCTION_IDENTITY_SHA256;
-      if (!productionIdentity || databaseIdentity(source) === productionIdentity) {
-        throw new Error('Preview bloqueado: o TiDB deve fornecer credenciais isoladas de produção.');
-      }
-    }
+    assertPreviewIsolation(source, databaseIdentity(source));
 
     const url = new URL('mysql://localhost');
     url.hostname = source.TIDB_HOST!;
@@ -41,6 +45,19 @@ export function resolveDatabaseUrl(source: DatabaseEnvironment = process.env): s
 
   if (!source.DATABASE_URL) {
     throw new Error('DATABASE_URL ou as credenciais TIDB_* devem ser configuradas.');
+  }
+  if (source.VERCEL_ENV || source.DATABASE_URL.includes('sslaccept=strict')) {
+    const url = new URL(source.DATABASE_URL);
+    assertPreviewIsolation(source, databaseIdentity({
+      TIDB_HOST: url.hostname, TIDB_PORT: url.port || '3306',
+      TIDB_USER: decodeURIComponent(url.username),
+      TIDB_DATABASE: decodeURIComponent(url.pathname.slice(1)),
+    }));
+    if (url.searchParams.get('sslaccept') === 'strict') {
+      url.searchParams.set('ssl', 'true');
+      url.searchParams.set('connectionLimit', '5');
+    }
+    return url.toString();
   }
   return source.DATABASE_URL;
 }

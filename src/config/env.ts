@@ -100,7 +100,7 @@ const envSchema = z
     }
   );
 
-const databaseUrl = process.env.TIDB_HOST ? resolveDatabaseUrl() : process.env.DATABASE_URL;
+const databaseUrl = process.env.TIDB_HOST || process.env.DATABASE_URL ? resolveDatabaseUrl() : undefined;
 const _env = envSchema.safeParse({ ...process.env, DATABASE_URL: databaseUrl });
 
 const isBuildPhase = process.env.npm_lifecycle_event === 'build';

@@ -29,14 +29,16 @@ async function main() {
   await run('npm', ['run', 'typecheck']);
   await run('npm', ['run', 'build']);
 
-  const connection = await createConnection(url);
+  const connection = await createConnection(url.replace(/^mysql:/, 'mariadb:'));
   const lockName = `nascentes-deploy:${new URL(url).pathname}`.slice(0, 64);
   try {
+    console.log('Build concluído. Aguardando trava de implantação do banco deste ambiente...');
     const rows = await connection.query('SELECT GET_LOCK(?, 120) AS acquired', [lockName]);
     if (Number(rows[0]?.acquired) !== 1) throw new Error('Outra implantação está alterando este banco. Tente novamente.');
     try {
       await run('prisma', ['migrate', 'deploy']);
       await run('npm', ['run', 'db:seed']);
+      console.log('Banco preparado. Migrações e administrador inicial verificados.');
     } finally {
       await connection.query('SELECT RELEASE_LOCK(?)', [lockName]);
     }
@@ -46,6 +48,7 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : 'Falha na preparação do deploy.');
+  const message = error instanceof Error ? error.message : 'Falha na preparação do deploy.';
+  console.error(message.replace(/(?:mysql|mariadb):\/\/\S+/g, '[conexão omitida]'));
   process.exitCode = 1;
 });
