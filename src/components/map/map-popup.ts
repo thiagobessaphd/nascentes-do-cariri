@@ -13,9 +13,10 @@ export const NASCENTE_TOOLTIP_ANCHOR: [number, number] = [14, -18];
 
 const LITROS_POR_METRO_CUBICO = 1000;
 const UNIDADE_VAZAO_LITROS_SEGUNDO = 'L/s';
-const VAZAO_DECIMAIS_PADRAO = 2;
+const VAZAO_DECIMAIS_MIN = 2;
+const VAZAO_DECIMAIS_MAX_PADRAO = 3;
 const VAZAO_DECIMAIS_MAX_PEQUENOS = 6;
-const LIMIAR_VAZAO_PEQUENA = 0.01;
+const LIMIAR_VAZAO_MUITO_PEQUENA = 0.001;
 
 interface VazaoFormatadaPartes {
   readonly primary: string;
@@ -23,19 +24,19 @@ interface VazaoFormatadaPartes {
 }
 
 /**
- * Formata um número não-negativo no padrão pt-BR com 2 casas decimais padrão,
- * expandindo automaticamente para até 6 casas quando 0 < valor < 0,01 para
- * evitar arredondamento enganoso para "0,00" em nascentes de baixa vazão.
+ * Formata um número não-negativo no padrão pt-BR exibindo de 2 a 3 casas decimais
+ * (alinhado ao DECIMAL(10, 3) do banco), expandindo automaticamente para até 6 casas
+ * quando 0 < valor < 0,001 para evitar arredondamento enganoso para "0,00".
  */
 function formatNumeroVazaoPtBr(valor: number): string {
   const normalized = valor === 0 ? 0 : valor;
   const maxFractionDigits =
-    normalized > 0 && normalized < LIMIAR_VAZAO_PEQUENA
+    normalized > 0 && normalized < LIMIAR_VAZAO_MUITO_PEQUENA
       ? VAZAO_DECIMAIS_MAX_PEQUENOS
-      : VAZAO_DECIMAIS_PADRAO;
+      : VAZAO_DECIMAIS_MAX_PADRAO;
 
   return new Intl.NumberFormat('pt-BR', {
-    minimumFractionDigits: VAZAO_DECIMAIS_PADRAO,
+    minimumFractionDigits: VAZAO_DECIMAIS_MIN,
     maximumFractionDigits: maxFractionDigits,
   }).format(normalized);
 }
@@ -103,8 +104,8 @@ function populateVazaoElement(
 }
 
 /**
- * Formata o valor da vazão média no padrão brasileiro (2 casas decimais padrão,
- * com expansão para 3+ casas quando 0 < valor < 0,01) e anexa o equivalente
+ * Formata o valor da vazão média no padrão brasileiro (2 a 3 casas decimais,
+ * com expansão até 6 casas quando 0 < valor < 0,001) e anexa o equivalente
  * em L/s calculado sobre o valor original quando a unidade for 'm³/s'.
  * Retorna 'Não informada' se o valor for nulo, indefinido, vazio, inválido ou negativo.
  *
