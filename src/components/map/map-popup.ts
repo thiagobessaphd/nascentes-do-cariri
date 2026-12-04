@@ -11,10 +11,103 @@ import { UNIDADE_VAZAO_PADRAO } from '@/modules/nascentes/nascentes.dto';
 export const NASCENTE_POPUP_ANCHOR: [number, number] = [0, -36];
 export const NASCENTE_TOOLTIP_ANCHOR: [number, number] = [14, -18];
 
+const LITROS_POR_METRO_CUBICO = 1000;
+const UNIDADE_VAZAO_LITROS_SEGUNDO = 'L/s';
+const VAZAO_DECIMAIS_MIN = 2;
+const VAZAO_DECIMAIS_MAX_PADRAO = 3;
+const VAZAO_DECIMAIS_MAX_PEQUENOS = 6;
+const LIMIAR_VAZAO_MUITO_PEQUENA = 0.001;
+
+interface VazaoFormatadaPartes {
+  readonly primary: string;
+  readonly secondary: string | null;
+}
+
 /**
- * Formata o valor da vazão média com 2 casas decimais no padrão brasileiro
- * e anexa a unidade oficial de medida ('m³/s').
- * Retorna 'Não informada' se o valor for nulo, indefinido, inválido ou negativo.
+ * Formata um número não-negativo no padrão pt-BR exibindo de 2 a 3 casas decimais
+ * (alinhado ao DECIMAL(10, 3) do banco), expandindo automaticamente para até 6 casas
+ * quando 0 < valor < 0,001 para evitar arredondamento enganoso para "0,00".
+ */
+function formatNumeroVazaoPtBr(valor: number): string {
+  const normalized = valor === 0 ? 0 : valor;
+  const maxFractionDigits =
+    normalized > 0 && normalized < LIMIAR_VAZAO_MUITO_PEQUENA
+      ? VAZAO_DECIMAIS_MAX_PEQUENOS
+      : VAZAO_DECIMAIS_MAX_PADRAO;
+
+  return new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: VAZAO_DECIMAIS_MIN,
+    maximumFractionDigits: maxFractionDigits,
+  }).format(normalized);
+}
+
+/**
+ * Resolve e formata a vazão principal (na unidade informada) e o equivalente
+ * em L/s a partir do valor numérico original, antes de qualquer arredondamento.
+ */
+function buildVazaoPartes(
+  vazaoMedia?: number | string | null,
+  unidade: string = UNIDADE_VAZAO_PADRAO
+): VazaoFormatadaPartes {
+  if (vazaoMedia === null || vazaoMedia === undefined) {
+    return { primary: 'Não informada', secondary: null };
+  }
+
+  if (typeof vazaoMedia === 'string' && vazaoMedia.trim() === '') {
+    return { primary: 'Não informada', secondary: null };
+  }
+
+  const num = typeof vazaoMedia === 'number' ? vazaoMedia : Number(vazaoMedia);
+  if (!Number.isFinite(num) || num < 0) {
+    return { primary: 'Não informada', secondary: null };
+  }
+
+  const normalizedNum = num === 0 ? 0 : num;
+  const unit = unidade?.trim() || UNIDADE_VAZAO_PADRAO;
+  const primary = `${formatNumeroVazaoPtBr(normalizedNum)} ${unit}`;
+
+  if (unit !== UNIDADE_VAZAO_PADRAO) {
+    return { primary, secondary: null };
+  }
+
+  const vazaoLitrosPorSegundo = normalizedNum * LITROS_POR_METRO_CUBICO;
+  const secondary = `(${formatNumeroVazaoPtBr(vazaoLitrosPorSegundo)} ${UNIDADE_VAZAO_LITROS_SEGUNDO})`;
+  return { primary, secondary };
+}
+
+/**
+ * Popula um elemento DOM com a vazão formatada usando exclusivamente `textContent`,
+ * separando a conversão em L/s em um `span` próprio para permitir quebra responsiva.
+ */
+function populateVazaoElement(
+  container: HTMLElement,
+  vazaoMedia?: number | string | null,
+  unidade: string = UNIDADE_VAZAO_PADRAO,
+  prefix: string = ''
+): void {
+  const { primary, secondary } = buildVazaoPartes(vazaoMedia, unidade);
+  if (!secondary) {
+    container.textContent = `${prefix}${primary}`;
+    return;
+  }
+
+  const primarySpan = document.createElement('span');
+  primarySpan.className = 'nascente-flow-primary';
+  primarySpan.textContent = `${prefix}${primary}`;
+
+  const secondarySpan = document.createElement('span');
+  secondarySpan.className = 'nascente-flow-secondary';
+  secondarySpan.textContent = ` ${secondary}`;
+
+  container.appendChild(primarySpan);
+  container.appendChild(secondarySpan);
+}
+
+/**
+ * Formata o valor da vazão média no padrão brasileiro (2 a 3 casas decimais,
+ * com expansão até 6 casas quando 0 < valor < 0,001) e anexa o equivalente
+ * em L/s calculado sobre o valor original quando a unidade for 'm³/s'.
+ * Retorna 'Não informada' se o valor for nulo, indefinido, vazio, inválido ou negativo.
  *
  * @param vazaoMedia - Valor numérico ou string numérica da vazão
  * @param unidade - Unidade de medida
@@ -23,22 +116,8 @@ export function formatVazao(
   vazaoMedia?: number | string | null,
   unidade: string = UNIDADE_VAZAO_PADRAO
 ): string {
-  if (vazaoMedia === null || vazaoMedia === undefined) {
-    return 'Não informada';
-  }
-
-  const num = typeof vazaoMedia === 'number' ? vazaoMedia : Number(vazaoMedia);
-  if (!Number.isFinite(num) || num < 0) {
-    return 'Não informada';
-  }
-
-  const formatted = new Intl.NumberFormat('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(num);
-
-  const unit = unidade?.trim() || UNIDADE_VAZAO_PADRAO;
-  return `${formatted} ${unit}`;
+  const { primary, secondary } = buildVazaoPartes(vazaoMedia, unidade);
+  return secondary ? `${primary} ${secondary}` : primary;
 }
 
 /**
@@ -152,7 +231,7 @@ export function createNascenteTooltipElement(nascente: NascentePublicDto): HTMLE
 
   const flow = document.createElement('span');
   flow.className = 'nascente-tooltip-flow';
-  flow.textContent = `Vazão: ${formatVazao(nascente.vazao_media, nascente.unidade_vazao)}`;
+  populateVazaoElement(flow, nascente.vazao_media, nascente.unidade_vazao, 'Vazão: ');
   body.appendChild(flow);
 
   container.appendChild(header);
@@ -166,7 +245,7 @@ export function createNascenteTooltipElement(nascente: NascentePublicDto): HTMLE
  */
 function createDetailRow(
   term: string,
-  value: string,
+  value: string | ((dd: HTMLElement) => void),
   variant: 'default' | 'flow' | 'coords' = 'default'
 ): HTMLDivElement {
   const row = document.createElement('div');
@@ -182,7 +261,12 @@ function createDetailRow(
   dd.className = variant === 'coords'
     ? 'nascente-popup-value nascente-popup-value--coords'
     : 'nascente-popup-value';
-  dd.textContent = value;
+
+  if (typeof value === 'function') {
+    value(dd);
+  } else {
+    dd.textContent = value;
+  }
 
   row.appendChild(dt);
   row.appendChild(dd);
@@ -218,7 +302,13 @@ export function createNascentePopupElement(nascente: NascentePublicDto): HTMLEle
   const dl = document.createElement('dl');
   dl.className = 'nascente-popup-details';
 
-  dl.appendChild(createDetailRow('Vazão média', formatVazao(nascente.vazao_media, nascente.unidade_vazao), 'flow'));
+  dl.appendChild(
+    createDetailRow(
+      'Vazão média',
+      (dd) => populateVazaoElement(dd, nascente.vazao_media, nascente.unidade_vazao),
+      'flow'
+    )
+  );
   dl.appendChild(createDetailRow('Município', nascente.municipio?.trim() || 'Não informado'));
   dl.appendChild(createDetailRow('Localidade', nascente.localidade?.trim() || 'Não informada'));
   dl.appendChild(createDetailRow('Data de criação', formatDataCriacao(nascente.data_criacao)));

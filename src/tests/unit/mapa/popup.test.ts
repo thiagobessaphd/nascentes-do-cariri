@@ -51,24 +51,44 @@ describe('CT-FE-03 — Suíte de Popup e Interações Acessíveis (src/component
 
   describe('2. Formatadores Puros de Dados', () => {
     describe('formatVazao', () => {
-      it('deve formatar valor numérico no padrão brasileiro com 2 casas decimais e unidade padrão', () => {
-        expect(formatVazao(3.75)).toBe('3,75 m³/s');
-        expect(formatVazao(1250.5)).toBe('1.250,50 m³/s');
-        expect(formatVazao(0)).toBe('0,00 m³/s');
+      it('deve formatar valor numérico em m³/s com equivalente em L/s no padrão brasileiro', () => {
+        expect(formatVazao(3.75)).toBe('3,75 m³/s (3.750,00 L/s)');
+        expect(formatVazao(1250.5)).toBe('1.250,50 m³/s (1.250.500,00 L/s)');
+        expect(formatVazao(0)).toBe('0,00 m³/s (0,00 L/s)');
+      });
+
+      it('deve converter e formatar corretamente os exemplos de referência da issue (#100)', () => {
+        expect(formatVazao(2.75)).toBe('2,75 m³/s (2.750,00 L/s)');
+        expect(formatVazao(120)).toBe('120,00 m³/s (120.000,00 L/s)');
+        expect(formatVazao(0.12)).toBe('0,12 m³/s (120,00 L/s)');
+      });
+
+      it('deve realizar a conversão para L/s a partir do valor original antes do arredondamento', () => {
+        expect(formatVazao(12.3456)).toBe('12,346 m³/s (12.345,60 L/s)');
+        expect(formatVazao(0.0049)).toBe('0,005 m³/s (4,90 L/s)');
+      });
+
+      it('deve preservar 3 casas decimais padrão e expandir até 6 em vazões muito pequenas (< 0,001 m³/s)', () => {
+        expect(formatVazao(0.013)).toBe('0,013 m³/s (13,00 L/s)');
+        expect(formatVazao(0.002)).toBe('0,002 m³/s (2,00 L/s)');
+        expect(formatVazao(0.003)).toBe('0,003 m³/s (3,00 L/s)');
+        expect(formatVazao(0.0005)).toBe('0,0005 m³/s (0,50 L/s)');
       });
 
       it('deve aceitar string numérica válida', () => {
-        expect(formatVazao('4.2')).toBe('4,20 m³/s');
+        expect(formatVazao('4.2')).toBe('4,20 m³/s (4.200,00 L/s)');
       });
 
-      it('deve suportar unidades de medida personalizadas', () => {
+      it('deve suportar unidades de medida personalizadas sem multiplicar por 1000', () => {
         expect(formatVazao(10, 'L/s')).toBe('10,00 L/s');
         expect(formatVazao(2.5, 'm³/h')).toBe('2,50 m³/h');
       });
 
-      it('deve retornar "Não informada" para valores ausentes ou nulos', () => {
+      it('deve retornar "Não informada" para valores ausentes, nulos ou strings vazias', () => {
         expect(formatVazao(null)).toBe('Não informada');
         expect(formatVazao(undefined)).toBe('Não informada');
+        expect(formatVazao('')).toBe('Não informada');
+        expect(formatVazao('   ')).toBe('Não informada');
       });
 
       it('deve retornar "Não informada" para vazões negativas, NaN ou strings não numéricas', () => {
@@ -179,8 +199,44 @@ describe('CT-FE-03 — Suíte de Popup e Interações Acessíveis (src/component
 
       const term = firstRow.querySelector<MockDomElement>('.nascente-popup-term');
       const value = firstRow.querySelector<MockDomElement>('.nascente-popup-value');
+      const primary = firstRow.querySelector<MockDomElement>('.nascente-flow-primary');
+      const secondary = firstRow.querySelector<MockDomElement>('.nascente-flow-secondary');
       expect(term?.textContent).toBe('Vazão média');
-      expect(value?.textContent).toBe('3,75 m³/s');
+      expect(value?.textContent).toBe('3,75 m³/s (3.750,00 L/s)');
+      expect(primary?.textContent).toBe('3,75 m³/s');
+      expect(secondary?.textContent).toBe(' (3.750,00 L/s)');
+    });
+
+    it('deve exibir vazão pequena e zero corretamente em m³/s e L/s no popup', () => {
+      const nascentePequena: NascentePublicDto = {
+        ...mockNascenteValida,
+        vazao_media: 0.013,
+      };
+      const elPequena = createNascentePopupElement(nascentePequena) as unknown as MockDomElement;
+      const valPequena = elPequena
+        .querySelector<MockDomElement>('.nascente-popup-row--flow')
+        ?.querySelector<MockDomElement>('.nascente-popup-value');
+      expect(valPequena?.textContent).toBe('0,013 m³/s (13,00 L/s)');
+
+      const nascenteMuitoPequena: NascentePublicDto = {
+        ...mockNascenteValida,
+        vazao_media: 0.002,
+      };
+      const elMuitoPequena = createNascentePopupElement(nascenteMuitoPequena) as unknown as MockDomElement;
+      const valMuitoPequena = elMuitoPequena
+        .querySelector<MockDomElement>('.nascente-popup-row--flow')
+        ?.querySelector<MockDomElement>('.nascente-popup-value');
+      expect(valMuitoPequena?.textContent).toBe('0,002 m³/s (2,00 L/s)');
+
+      const nascenteZero: NascentePublicDto = {
+        ...mockNascenteValida,
+        vazao_media: 0,
+      };
+      const elZero = createNascentePopupElement(nascenteZero) as unknown as MockDomElement;
+      const valZero = elZero
+        .querySelector<MockDomElement>('.nascente-popup-row--flow')
+        ?.querySelector<MockDomElement>('.nascente-popup-value');
+      expect(valZero?.textContent).toBe('0,00 m³/s (0,00 L/s)');
     });
 
     it('deve estruturar as linhas subsequentes na ordem: Município, Localidade, Data de criação e Coordenadas', () => {
@@ -197,7 +253,7 @@ describe('CT-FE-03 — Suíte de Popup e Interações Acessíveis (src/component
 
       // Linha 1: Vazão
       expect(row0.querySelector<MockDomElement>('.nascente-popup-term')?.textContent).toBe('Vazão média');
-      expect(row0.querySelector<MockDomElement>('.nascente-popup-value')?.textContent).toBe('3,75 m³/s');
+      expect(row0.querySelector<MockDomElement>('.nascente-popup-value')?.textContent).toBe('3,75 m³/s (3.750,00 L/s)');
 
       // Linha 2: Município
       expect(row1.querySelector<MockDomElement>('.nascente-popup-term')?.textContent).toBe('Município');

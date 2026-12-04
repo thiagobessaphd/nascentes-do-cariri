@@ -197,6 +197,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
   border: 1px solid #bae6fd;
   border-radius: 8px;
@@ -216,6 +218,25 @@
   font-size: 0.9375rem;
   font-weight: 700;
   text-align: right;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 2px 0.3em;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+:global(.nascente-flow-primary),
+:global(.nascente-flow-secondary) {
+  white-space: nowrap;
+}
+
+:global(.nascente-popup-row--flow .nascente-flow-secondary) {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #0369a1;
 }
 
 /* ==========================================================================
@@ -307,10 +328,21 @@
 }
 
 :global(.nascente-tooltip-flow) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 0.3em;
   font-size: 0.75rem;
   font-weight: 600;
   color: #38bdf8;
-  white-space: nowrap;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+:global(.nascente-tooltip-flow .nascente-flow-secondary) {
+  color: #bae6fd;
+  font-weight: 500;
 }
 
 /* Em dispositivos puramente touch (mobile/tablet sem hover), o toque abre apenas o Popup */
@@ -361,6 +393,10 @@
 
   :global(.nascente-popup-row--flow .nascente-popup-value) {
     font-size: 0.8125rem;
+  }
+
+  :global(.nascente-popup-row--flow .nascente-flow-secondary) {
+    font-size: 0.75rem;
   }
 }
 
