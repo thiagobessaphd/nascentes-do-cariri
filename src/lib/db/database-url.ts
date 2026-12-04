@@ -19,7 +19,7 @@ function assertPreviewIsolation(source: DatabaseEnvironment, identity: string): 
   }
 }
 
-/** Prefer branch credentials supplied by TiDB over a project-wide connection URL. */
+/** Prefer environment-specific TiDB credentials over a project-wide connection URL. */
 export function resolveDatabaseUrl(source: DatabaseEnvironment = process.env): string {
   if (TIDB_KEYS.some((key) => source[key])) {
     if (TIDB_KEYS.some((key) => !source[key])) {

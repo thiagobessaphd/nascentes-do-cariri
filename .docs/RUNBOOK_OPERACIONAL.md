@@ -25,7 +25,7 @@ A aplicação opera em modelo full-stack no **Next.js**, projetada primariamente
 | Ambiente | Plataforma | Banco de Dados | Vercel Blob | Finalidade |
 | :--- | :--- | :--- | :--- | :--- |
 | **Development** | Local / Docker Compose (`localhost:8080`) | MySQL local container (`3306`) | Mock local ou store isolado de dev | Desenvolvimento ativo e testes unitários/integrados. |
-| **Preview** | Vercel (`develop` e branches de PR) | Branch TiDB isolada | Store privado de homologação | Validação de homologação e PRs. **Nunca conectar ao banco ou blob de produção.** |
+| **Preview** | Vercel (`develop` e branches de PR) | Banco TiDB isolado | Store privado de homologação | Validação de homologação e PRs. **Nunca conectar ao banco ou blob de produção.** |
 | **Production** | Vercel Production (`main`) | TiDB Cloud com pool limitado e TLS | Store de produção privado | URL configurada: `nascentes-do-cariri.vercel.app`; domínio próprio adicional depende de DNS e validação. |
 
 ### 1.3 Configuração Vercel / TiDB — issue #101
@@ -34,17 +34,17 @@ Workspace: `thiagobessaphds-projects`. Projeto: `nascentes-do-cariri`.
 
 | Publicação | Branch | URL estável | Banco | Arquivos TXT |
 | --- | --- | --- | --- | --- |
-| Produção | `main` | `https://nascentes-do-cariri.vercel.app` | Instância principal TiDB Cloud Starter, MySQL compatível, TLS | `nascentes-do-cariri-prod`, privado, somente Production |
-| Homologação | `develop` | `https://nascentes-do-cariri-dev.vercel.app` | Branch TiDB isolada para `develop` | `nascentes-do-cariri-dev`, privado, somente Preview |
-| PRs internos | Branch do PR | URL de Preview gerada pela Vercel | Branch criada pela integração TiDB | Store de homologação; nunca o store de produção |
+| Produção | `main` | `https://nascentes-do-cariri.vercel.app` | `nascentes_prod`, usuário exclusivo com acesso restrito a este banco | `nascentes-do-cariri-prod`, privado, somente Production |
+| Homologação | `develop` | `https://nascentes-do-cariri-dev.vercel.app` | `nascentes_dev`, usuário exclusivo com acesso restrito a este banco | `nascentes-do-cariri-dev`, privado, somente Preview |
+| PRs internos | Branch do PR | URL de Preview gerada pela Vercel | `nascentes_dev`, compartilhado com homologação | Store de homologação; nunca o store de produção |
 
 Os endereços acima são os domínios configurados; sua existência não comprova que houve um deploy saudável. Verificar `/api/health` e os fluxos abaixo após a publicação. Não usar as antigas referências de domínio como evidência de DNS já configurado.
 
 O projeto utiliza Node.js 22, `npm ci` e geração do Prisma Client em `postinstall`. O comando de build da Vercel é `npm run build:vercel`, definido em `vercel.json`. A integração nativa publica atualizações de `main` como Production e das demais branches como Preview. A aprovação dos PRs continua no GitHub; `.github/workflows/ci.yml` executa lint, tipos, testes com MySQL descartável, build e audit, sem credenciais de produção.
 
-A integração TiDB deve ter **Branching habilitado** e usar uma conta/instância diferente em cada Preview. O código resolve `DATABASE_URL` a partir das cinco variáveis `TIDB_*`, dando preferência às credenciais da branch sobre URLs globais antigas. A conexão exige TLS e limita o pool a cinco conexões por instância da aplicação. `DATABASE_URL` continua sendo aceito em Docker e testes locais. Nenhum segredo deve ser prefixado com `NEXT_PUBLIC_`.
+Produção e homologação utilizam **dois bancos fixos no mesmo cluster TiDB**, com usuários SQL diferentes e permissões concedidas somente sobre o banco correspondente. O ambiente Preview, incluindo `develop` e PRs internos, usa `nascentes_dev`; Production usa `nascentes_prod`. Essa configuração não depende de Branching automático. As credenciais de cada ambiente são configuradas na Vercel. O código resolve `DATABASE_URL` a partir das cinco variáveis `TIDB_*`, dando preferência às credenciais do ambiente sobre URLs globais antigas. A conexão exige TLS e limita o pool a cinco conexões por instância da aplicação. `DATABASE_URL` continua sendo aceito em Docker e testes locais. Nenhum segredo deve ser prefixado com `NEXT_PUBLIC_`.
 
-Configurar `TIDB_PRODUCTION_IDENTITY_SHA256` em Preview com a impressão SHA-256 não secreta de `[TIDB_HOST,TIDB_PORT,TIDB_USER,TIDB_DATABASE]` de produção. Preview falha se receber a identidade de produção, se essa impressão estiver ausente ou se as credenciais TiDB estiverem incompletas. Assim, uma falha ou atraso no Branching não resulta em migração no banco principal. Após trocar a conta ou instância principal, atualizar a impressão antes de reativar os Previews.
+Configurar `TIDB_PRODUCTION_IDENTITY_SHA256` em Preview com a impressão SHA-256 não secreta de `[TIDB_HOST,TIDB_PORT,TIDB_USER,TIDB_DATABASE]` de produção. Preview falha se receber a identidade de produção, se essa impressão estiver ausente ou se as credenciais TiDB estiverem incompletas. Assim, uma configuração incorreta de Preview não resulta em migração no banco principal. Os grants SQL também impedem acesso cruzado entre os bancos. Após trocar a conta ou instância principal, atualizar a impressão antes de reativar os Previews.
 
 `AUTH_SECRET`, `ADMIN_PASSWORD` e `BLOB_READ_WRITE_TOKEN` devem ter valores independentes em Production e Preview. Os tokens Blob são criados pela conexão do store ao ambiente, com acesso privado. O administrador inicial de homologação usa e-mail diferente do administrador de produção. A execução idempotente do seed não altera a senha de usuários existentes.
 
@@ -56,7 +56,7 @@ Antes de concluir a issue, validar em cada URL: `/api/health`, mapa/filtros/popu
 
 Para rollback da aplicação, selecionar um deployment Production anterior já validado e promover/restaurar esse mesmo build na Vercel; não promover Preview com credenciais de homologação. Após rollback, conferir se a atribuição automática de domínios continua habilitada. Migrações não têm reversão automática: preservar alterações aditivas ou recuperar banco e arquivos a partir de um ponto consistente, testando a restauração em ambiente isolado antes de substituir produção.
 
-Backup operacional deve incluir exportação consistente do banco TiDB e cópia autenticada de todos os blobs privados, preservando pathname, conteúdo e SHA-256 dos registros de importação. Guardar credenciais fora dos arquivos de backup e armazenar as cópias criptografadas com acesso restrito. Branching e deployments antigos não substituem backups. Os objetivos de RPO, retenção e RTO descritos abaixo são metas; não significam que um agendamento, monitoramento externo ou ensaio de recuperação já foi implantado. Até configurar e testar isso, registrar como pendência operacional. Conferir logs de erro da Vercel e disponibilidade de `/api/health` após cada publicação.
+Backup operacional deve incluir exportação consistente do banco TiDB e cópia autenticada de todos os blobs privados, preservando pathname, conteúdo e SHA-256 dos registros de importação. Guardar credenciais fora dos arquivos de backup e armazenar as cópias criptografadas com acesso restrito. Bancos separados e deployments antigos não substituem backups. Os objetivos de RPO, retenção e RTO descritos abaixo são metas; não significam que um agendamento, monitoramento externo ou ensaio de recuperação já foi implantado. Até configurar e testar isso, registrar como pendência operacional. Conferir logs de erro da Vercel e disponibilidade de `/api/health` após cada publicação.
 
 
 
