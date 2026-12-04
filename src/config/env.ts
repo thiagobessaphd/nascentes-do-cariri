@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { resolveDatabaseUrl } from '../lib/db/database-url';
 
 const DEFAULT_SATELLITE_TILE_URL =
   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
@@ -99,7 +100,8 @@ const envSchema = z
     }
   );
 
-const _env = envSchema.safeParse(process.env);
+const databaseUrl = process.env.TIDB_HOST ? resolveDatabaseUrl() : process.env.DATABASE_URL;
+const _env = envSchema.safeParse({ ...process.env, DATABASE_URL: databaseUrl });
 
 const isBuildPhase = process.env.npm_lifecycle_event === 'build';
 

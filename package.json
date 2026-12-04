@@ -10,14 +10,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src next.config.ts eslint.config.mjs",
+    "lint": "eslint src scripts next.config.ts eslint.config.mjs prisma.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:unit": "vitest run src/tests/unit",
     "test:integration": "vitest run src/tests/integration",
     "db:seed": "tsx prisma/seed.ts",
-    "postinstall": "prisma skills sync || exit 0"
+    "postinstall": "prisma generate",
+    "build:vercel": "tsx scripts/vercel-build.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -26,10 +27,12 @@
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@types/leaflet.markercluster": "^1.5.6",
+    "@vercel/blob": "2.9.0",
     "bcryptjs": "^3.0.3",
     "dotenv": "^17.4.2",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
+    "mariadb": "3.5.5",
     "next": "16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
@@ -51,6 +54,9 @@
   "overrides": {
     "@prisma/config@7.10.1": {
       "effect": "3.22.1"
+    },
+    "@vercel/cli-config": {
+      "zod": "4.6.7"
     }
   }
 }
