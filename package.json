@@ -47,5 +47,10 @@
     "tsx": "^4.23.15",
     "typescript": "5.9.3",
     "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "@prisma/config@7.10.1": {
+      "effect": "3.22.1"
+    }
   }
 }
